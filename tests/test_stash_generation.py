@@ -35,8 +35,9 @@ class StashGenerationTests(unittest.TestCase):
             self.assertEqual(reference.read_text(), 'REFERENCE')
             data = load_yaml(output)
             self.assertEqual(len(data['proxies']), 1)
+            self.assertEqual(set(data), {'name', 'category', 'proxies'})
 
-    def test_sparse_nodes_prune_empty_groups_and_references(self):
+    def test_stash_contains_only_same_clash_nodes_and_chains(self):
         relay = {
             'name': generator.node_name('jp', 'vless', 0, 'Core'),
             'type': 'vless', 'server': 'relay.example', 'port': 443,
@@ -56,29 +57,19 @@ class StashGenerationTests(unittest.TestCase):
             output.write_text(content)
             data = load_yaml(output)
 
-        self.assertTrue(content.startswith('name: stash-nodes.generated\nproxies:\n'))
-        self.assertIn('proxy-groups: #!replace', content)
+        self.assertTrue(content.startswith('name: stash-nodes.generated\ncategory: System\nproxies:\n'))
+        self.assertEqual(set(data), {'name', 'category', 'proxies'})
+        self.assertNotIn('proxy-groups:', content)
         self.assertNotIn('规则源 Rule Providers', content)
         self.assertNotIn('锚点 Providers', content)
-        self.assertTrue(content.rstrip().endswith('}'))
         self.assertEqual(len(data['proxies']), 3)
         self.assertNotIn('_allow-direct-exit', data['proxies'][1])
-        groups = {group['name']: group for group in data['proxy-groups']}
-        self.assertIn('🇺🇸.Chain-[US]', groups)
-        self.assertIn('🇯🇵.DirectExit-[JP]', groups)
-        self.assertNotIn('🇺🇸.DirectExit-[US]', groups)
-        self.assertNotIn('🇫🇷.DirectExit-[FR]', groups)
-        self.assertNotIn('🇫🇷.Line-[FR]', groups)
-        self.assertEqual(groups['🇺🇸.Line-[US]']['proxies'], ['🇺🇸.Chain-[US]'])
-        self.assertEqual(groups['🌏.Route-[EastAsia]']['proxies'],
-                         ['🇯🇵.Line-[JP]', '♾️.Route-[Final.Fallback]'])
-        self.assertEqual(groups['🌍.Route-[Europe]']['proxies'],
-                         ['♾️.Route-[Final.Fallback]'])
-        home_groups = generator.load_mihomo_proxy_groups()
-        self.assertEqual(groups['OpenAI']['icon'], home_groups['OpenAI']['icon'])
-        for group in groups.values():
-            for member in group.get('proxies', []):
-                self.assertTrue(member in groups or member in generator.PROXY_GROUP_BUILTINS)
+        with tempfile.TemporaryDirectory() as directory:
+            clash_output = Path(directory) / 'clash.yaml'
+            clash_output.write_text(generator.render_template(
+                [relay, exit_node], [(exit_node, relay)]
+            ))
+            self.assertEqual(data['proxies'], load_yaml(clash_output)['proxies'])
 
     def test_stash_path_alias_rejected_before_writes(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -113,7 +104,7 @@ class StashGenerationTests(unittest.TestCase):
             primary.write_text('OLD MAIN')
             stash.write_text('OLD STASH')
             with mock.patch.object(generator, 'render_stash_override',
-                                   side_effect=ValueError('bad groups')):
+                                   side_effect=ValueError('render failed')):
                 with self.assertRaisesRegex(SystemExit, 'Stash 输出'):
                     generator.main([
                         '--plain', '--no-loon', '--hosts-dir', str(root / 'hosts'),

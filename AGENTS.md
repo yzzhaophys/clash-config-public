@@ -20,6 +20,7 @@
   输出的 `loon-nodes.conf`，其规则文件由公开 `loon-rules` 仓库转换，模板引用由同步脚本维护。Loon 的 `[Proxy Group]` 沿用
   `home.yaml` 的 Route、Line、Chain、DirectExit 组名和顺序，仅引用实际导出的
   节点、代理链与非空下级组；本地 `[Proxy]` 节点由生成器筛选，不用 `[Remote Filter]`。
+- Stash override 与 Clash Verge 复用同一份节点和选中代理链，不输出策略组、分流规则或规则源。
 - Clash Verge 使用 `home.yaml` 与节点生成器输出的 `proxies` 片段；本仓库脚本不会
   自动合并或重载生效配置。
 - 保留用户已有改动。修改脚本不代表获准覆盖、重载 Clash Verge 生效配置，
