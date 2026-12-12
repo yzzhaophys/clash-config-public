@@ -111,6 +111,37 @@ def validate_fields(data: dict, field: str, *, strings=(), lists=(),
             raise ValueError(f'{field}.{key} 必须是非负整数')
 
 
+def shadowsocks_options(inbound: dict, field: str) -> dict:
+    """Convert native Shadowsocks only; other transports require inventory."""
+    audit = {'converted': [], 'server-only': [], 'derived': []}
+    audit_fields(inbound, {'protocol', 'port', 'settings', 'streamSettings'},
+                 {'tag', 'listen', 'sniffing', 'allocate'}, field, audit)
+    settings = mapping(inbound.get('settings'), f'{field}.settings')
+    audit_fields(settings, {'method', 'password', 'network'}, {'level', 'ivCheck'},
+                 f'{field}.settings', audit)
+    validate_fields(settings, f'{field}.settings', integers=('level',), booleans=('ivCheck',))
+    network = settings.get('network', 'tcp')
+    if not isinstance(network, str) or network not in {'tcp', 'udp', 'tcp,udp', 'udp,tcp'}:
+        raise ValueError(f'{field}.settings.network 必须是 tcp、udp 或 tcp,udp')
+    out = {'cipher': string(settings.get('method'), f'{field}.settings.method'),
+           'password': string(settings.get('password'), f'{field}.settings.password'),
+           'udp': 'udp' in network.split(',')}
+    audit['derived'].append('udp from settings.network (Xray default: tcp when absent)')
+    if 'streamSettings' in inbound:
+        stream = mapping(inbound['streamSettings'], f'{field}.streamSettings')
+        audit_fields(stream, {'network', 'security'}, {'sockopt'},
+                     f'{field}.streamSettings', audit)
+        if 'network' in stream and stream['network'] not in ('tcp', 'raw'):
+            raise ValueError(f'{field}.streamSettings.network 需要完整客户端 inventory')
+        if 'security' in stream and stream['security'] not in ('none', ''):
+            raise ValueError(f'{field}.streamSettings.security 需要完整客户端 inventory')
+        if 'sockopt' in stream:
+            mapping(stream['sockopt'], f'{field}.streamSettings.sockopt')
+        audit['derived'].append('native Shadowsocks from TCP/raw transport without stream TLS')
+    out['_conversion-audit'] = audit
+    return out
+
+
 def xray_options(inbound: dict, client: dict, field: str) -> dict:
     audit = {'converted': [], 'server-only': [], 'derived': []}
     audit_fields(inbound, {'protocol', 'port', 'settings', 'streamSettings'},

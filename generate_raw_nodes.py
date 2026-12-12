@@ -9,12 +9,13 @@ import os
 import re
 import sys
 import tempfile
+from datetime import date
 from pathlib import Path
 from typing import Any
 
 import yaml
 from node_io import load_yaml
-from node_conversion import (hysteria_options, validate_vless_client_parameters,
+from node_conversion import (hysteria_options, shadowsocks_options, validate_vless_client_parameters,
                              xray_options)
 
 
@@ -544,7 +545,13 @@ def yaml_scalar(value: Any) -> str:
             )
             + " }"
         )
-    return yaml_scalar(str(value))
+    if isinstance(value, date):
+        return '!!timestamp ' + json.dumps(value.isoformat())
+    if isinstance(value, bytes):
+        return '!!binary ' + json.dumps(base64.b64encode(value).decode('ascii'))
+    if isinstance(value, set):
+        return '!!set { ' + ' , '.join(f'{yaml_scalar(item)} : null' for item in value) + ' }'
+    raise ValueError(f'不支持导出 YAML 参数类型：{type(value).__name__}')
 
 
 def yaml_mapping_key(value: Any) -> str:
@@ -623,19 +630,11 @@ def xray_nodes(host_dir: Path, env: dict[str, str], counters: dict[tuple[str, st
                 raise ValueError(f"{file}: inbounds[{inbound_index}] 必须是映射")
             if inbound.get("protocol") == "shadowsocks":
                 field = f"{file}: inbounds[{inbound_index}]"
-                settings = inbound.get("settings")
-                if not isinstance(settings, dict):
-                    raise ValueError(f"{field}.settings 必须是映射")
-                network = settings.get("network", "tcp")
-                if not isinstance(network, str) or network not in {"tcp", "udp", "tcp,udp", "udp,tcp"}:
-                    raise ValueError(f"{field}.settings.network 必须是 tcp、udp 或 tcp,udp")
                 config = {
                     "type": "ss",
                     "server": require_nonempty_string(env.get("VPS_HOST"), f"{field}.VPS_HOST"),
                     "port": parse_port(inbound.get("port"), f"{field}.port"),
-                    "cipher": settings.get("method"),
-                    "password": settings.get("password"),
-                    "udp": "udp" in network.split(","),
+                    **shadowsocks_options(inbound, field),
                 }
                 require_proxy_credentials(config, "ss", field)
                 key = (region, "ss")
@@ -1183,6 +1182,149 @@ def interactive_proxy_label(proxy: dict[str, Any]) -> str:
     return f"{name}（{source_label}）"
 
 
+def mark_direct_exit_disabled(proxy: dict[str, Any]) -> None:
+    name = proxy.get("name")
+    meta = node_meta(name) if isinstance(name, str) else {}
+    if not meta:
+        raise ValueError("SS 节点名称无法按生成器格式解析")
+
+    name = re.sub(r"-\[Direct=[^]]+\]", "", name)
+    trusted_suffix = (
+        f"-[Trusted={meta['trusted']}]" if meta.get("trusted") is not None else ""
+    )
+    if trusted_suffix and not name.endswith(trusted_suffix):
+        raise ValueError("SS 节点名称的 Trusted 标记位置无效")
+    insert_at = len(name) - len(trusted_suffix)
+    proxy["name"] = name[:insert_at] + "-[Direct=false]" + name[insert_at:]
+    proxy["_allow-direct-exit"] = False
+
+
+def set_node_name_index(proxy: dict[str, Any], index: int) -> None:
+    name = proxy.get("name")
+    if not isinstance(name, str) or not node_meta(name):
+        raise ValueError("生成节点名称无法按编号格式解析")
+    match = re.match(
+        r"^(VPS-\[[A-Z]+\.[A-Za-z]+\]-[A-Z0-9]+-)(\d+)(?=-\()",
+        name,
+    )
+    if match is None:
+        raise ValueError("生成节点名称无法按编号格式更新")
+    proxy["name"] = f"{match.group(1)}{index:02d}{name[match.end(2):]}"
+
+
+def align_node_indices_by_physical_node(
+    proxies: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Give one physical node the same regional index across its protocols."""
+    by_region: dict[str, dict[str, dict[str, list[dict[str, Any]]]]] = {}
+    for position, proxy in enumerate(proxies):
+        name = proxy.get("name")
+        meta = node_meta(name) if isinstance(name, str) else {}
+        if not meta:
+            raise ValueError("生成节点名称无法按编号格式解析")
+        physical_id = proxy.get("_physical-node-id")
+        if not isinstance(physical_id, str) or not physical_id:
+            physical_id = f"__node_{position}"
+        protocols = by_region.setdefault(meta["region"], {}).setdefault(
+            physical_id, {}
+        )
+        protocols.setdefault(meta["proto"], []).append(proxy)
+
+    for physical_nodes in by_region.values():
+        next_index = 0
+        for protocols in physical_nodes.values():
+            block_size = max(len(nodes) for nodes in protocols.values())
+            for nodes in protocols.values():
+                for local_index, proxy in enumerate(nodes):
+                    set_node_name_index(proxy, next_index + local_index)
+            next_index += block_size
+    return proxies
+
+
+def interactive_ss_direct_exit(proxies: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    ss_nodes = [
+        proxy for proxy in proxies
+        if isinstance(proxy.get("type"), str) and proxy["type"].lower() == "ss"
+    ]
+    if not ss_nodes:
+        return proxies
+
+    while True:
+        try:
+            choice = input(
+                "允许 SS 节点作为单节点代理出口？[Y/n，默认允许]："
+            ).strip().lower()
+        except EOFError as exc:
+            raise SystemExit("输入已结束，已取消选择") from exc
+        if choice in {"", "y", "yes", "是", "允许"}:
+            return proxies
+        if choice in {"n", "no", "否", "禁止"}:
+            for proxy in ss_nodes:
+                mark_direct_exit_disabled(proxy)
+            print(f"已将 {len(ss_nodes)} 个 SS 节点标记为 [Direct=false]。")
+            return proxies
+        print("输入无效，请输入 y 或 n。")
+
+
+def prioritize_h2_before_vless(proxies: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    ordered = list(proxies)
+    positions_by_region: dict[str, list[int]] = {}
+    for index, proxy in enumerate(proxies):
+        name = proxy.get("name")
+        if not isinstance(name, str):
+            continue
+        meta = node_meta(name)
+        if meta.get("proto") not in {"H2", "VLESS"}:
+            continue
+        positions_by_region.setdefault(meta["region"], []).append(index)
+
+    for positions in positions_by_region.values():
+        regional_nodes = sorted(
+            (proxies[index] for index in positions),
+            key=lambda proxy: node_meta(proxy["name"])["proto"] != "H2",
+        )
+        for index, proxy in zip(positions, regional_nodes):
+            ordered[index] = proxy
+    return ordered
+
+
+def interactive_manual_order(
+    items: list[Any],
+    labels: list[str],
+    item_kind: str,
+    prompt_kind: str,
+) -> list[Any]:
+    if len(items) < 2:
+        return items
+
+    print(f"\n本次生成的{item_kind}及当前顺序：")
+    for index, label in enumerate(labels, 1):
+        print(f"  {index:>2}. {label}")
+    while True:
+        try:
+            raw = input(
+                f"输入完整{prompt_kind}顺序（如 3,1,2；直接回车保持当前顺序）："
+            )
+            order = parse_number_order(raw, len(items))
+        except ValueError as exc:
+            print(f"输入无效：{exc}")
+            continue
+        except EOFError as exc:
+            raise SystemExit("输入已结束，已取消选择") from exc
+        if order != list(range(len(items))):
+            print(f"已按指定顺序排列{item_kind}。")
+        return [items[index] for index in order]
+
+
+def interactive_node_order(proxies: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return interactive_manual_order(
+        proxies,
+        [interactive_proxy_label(proxy) for proxy in proxies],
+        "基础节点",
+        "节点",
+    )
+
+
 def interactive_chain_label(
     candidate: tuple[dict[str, Any], dict[str, Any]],
 ) -> str:
@@ -1196,6 +1338,17 @@ def interactive_chain_label(
     if dialer_source:
         labels.append(dialer_source)
     return f"{name}（{'；'.join(labels)}）" if labels else name
+
+
+def interactive_chain_order(
+    chains: list[tuple[dict[str, Any], dict[str, Any]]],
+) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+    return interactive_manual_order(
+        chains,
+        [interactive_chain_label(candidate) for candidate in chains],
+        "代理链",
+        "代理链",
+    )
 
 
 def chain_candidates(proxies: list[dict[str, Any]]) -> list[tuple[dict[str, Any], dict[str, Any]]]:
@@ -1274,6 +1427,30 @@ def parse_number_selection(raw: str, maximum: int) -> set[int]:
     return selected
 
 
+def parse_number_order(raw: str, maximum: int) -> list[int]:
+    value = raw.strip()
+    if not value:
+        return list(range(maximum))
+
+    parts = [part.strip() for part in value.split(",")]
+    if any(not re.fullmatch(r"\d+", part) for part in parts):
+        raise ValueError("请用逗号分隔输入节点编号")
+
+    selected: list[int] = []
+    seen: set[int] = set()
+    for part in parts:
+        number = int(part)
+        if number < 1 or number > maximum:
+            raise ValueError(f"节点编号必须在 1-{maximum} 范围内")
+        if number in seen:
+            raise ValueError(f"节点编号 {number} 重复")
+        seen.add(number)
+        selected.append(number - 1)
+    if len(selected) != maximum:
+        raise ValueError(f"必须恰好输入全部 {maximum} 个节点编号")
+    return selected
+
+
 def prompt_number_selection(maximum: int) -> set[int]:
     while True:
         try:
@@ -1327,6 +1504,7 @@ def interactive_selection(
     list[tuple[dict[str, Any], dict[str, Any]]],
 ]:
     proxies = interactive_exclude_nodes(proxies)
+    proxies = interactive_ss_direct_exit(proxies)
     print("\n输出格式：")
     print("  1. Clash Verge Rev 扩展配置（proxies 覆写，推荐）")
     print("  2. 主配置 proxies 模板（可直接写入主配置）")
@@ -1337,54 +1515,55 @@ def interactive_selection(
             break
         print("输入无效，请选择 1、2 或 3。")
     output_format = {"1": "merge", "2": "template", "3": "plain"}[choice]
-    if output_format == "plain":
-        return proxies, output_format, []
+    chains: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    if output_format != "plain":
+        candidates = chain_candidates(proxies)
 
-    candidates = chain_candidates(proxies)
+        print(f"\n可生成 {len(candidates)} 条代理链：")
+        print("  1. 全部生成")
+        print("  2. 按出口地区 <- 入口地区选择")
+        print("  3. 逐条选择")
+        print("  4. 不生成代理链")
+        while True:
+            choice = input("请选择 [1-4，默认 2]：").strip() or "2"
+            if choice in {"1", "2", "3", "4"}:
+                break
+            print("输入无效，请选择 1、2、3 或 4。")
 
-    print(f"\n可生成 {len(candidates)} 条代理链：")
-    print("  1. 全部生成")
-    print("  2. 按出口地区 <- 入口地区选择")
-    print("  3. 逐条选择")
-    print("  4. 不生成代理链")
-    while True:
-        choice = input("请选择 [1-4，默认 2]：").strip() or "2"
-        if choice in {"1", "2", "3", "4"}:
-            break
-        print("输入无效，请选择 1、2、3 或 4。")
+        if choice == "1":
+            chains = candidates
+        elif choice == "2":
+            routes: list[tuple[str, str]] = []
+            counts: dict[tuple[str, str], int] = {}
+            for candidate in candidates:
+                key = route_key(candidate)
+                if key not in counts:
+                    routes.append(key)
+                    counts[key] = 0
+                counts[key] += 1
+            print("\n代理链方向（出口 <- 入口）：")
+            for index, key in enumerate(routes, 1):
+                print(f"  {index:>2}. {key[0]} <- {key[1]}（{counts[key]} 条）")
+            selected_routes = {
+                routes[index] for index in prompt_number_selection(len(routes))
+            }
+            chains = [
+                candidate for candidate in candidates
+                if route_key(candidate) in selected_routes
+            ]
+        elif choice == "3":
+            print("\n具体代理链：")
+            for index, candidate in enumerate(candidates, 1):
+                print(f"  {index:>2}. {interactive_chain_label(candidate)}")
+            selected = prompt_number_selection(len(candidates))
+            chains = [
+                candidate for index, candidate in enumerate(candidates)
+                if index in selected
+            ]
 
-    if choice == "1":
-        return proxies, output_format, candidates
-    if choice == "4":
-        return proxies, output_format, []
-    if choice == "2":
-        routes: list[tuple[str, str]] = []
-        counts: dict[tuple[str, str], int] = {}
-        for candidate in candidates:
-            key = route_key(candidate)
-            if key not in counts:
-                routes.append(key)
-                counts[key] = 0
-            counts[key] += 1
-        print("\n代理链方向（出口 <- 入口）：")
-        for index, key in enumerate(routes, 1):
-            print(f"  {index:>2}. {key[0]} <- {key[1]}（{counts[key]} 条）")
-        selected_routes = {routes[index] for index in prompt_number_selection(len(routes))}
-        return (
-            proxies,
-            output_format,
-            [candidate for candidate in candidates if route_key(candidate) in selected_routes],
-        )
-
-    print("\n具体代理链：")
-    for index, candidate in enumerate(candidates, 1):
-        print(f"  {index:>2}. {interactive_chain_label(candidate)}")
-    selected = prompt_number_selection(len(candidates))
-    return (
-        proxies,
-        output_format,
-        [candidate for index, candidate in enumerate(candidates) if index in selected],
-    )
+    proxies = interactive_node_order(proxies)
+    chains = interactive_chain_order(chains)
+    return proxies, output_format, chains
 
 
 def select_routes(
@@ -1696,6 +1875,11 @@ def main(argv: list[str] | None = None) -> int:
             f"没有在 {hosts_dir} 或 {trusted_nodes_file} 找到节点；"
             "请检查受管主机 host.env 或 trusted-nodes.yaml"
         )
+    try:
+        proxies = align_node_indices_by_physical_node(proxies)
+    except ValueError as exc:
+        raise SystemExit(f"无法统一节点编号：{exc}") from exc
+    proxies = prioritize_h2_before_vless(proxies)
     if args.audit:
         for proxy in proxies:
             audit = proxy.get('_conversion-audit')

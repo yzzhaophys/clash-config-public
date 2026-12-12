@@ -1,8 +1,14 @@
 nodes.yaml
 clash-vps.generated.yaml
-loon-nodes.conf
 *.stoverride
 trusted-nodes.yaml
+# Inventory backups and private YAML staging files, including custom targets.
+*.yaml.bak-*
+*.yml.bak-*
+.*.yaml.lock
+.*.yml.lock
+.*.yaml.*.tmp
+.*.yml.*.tmp
 
 __pycache__/
 *.py[cod]
@@ -17,10 +23,11 @@ keys/
 *.pem
 id_rsa*
 
+# Historical private client and device exports remain ignored.
+loon-nodes.conf
 Loon-home.lcf
 Loon-home.generated.lcf
 Loon-home.generated-out.lcf
-
-# Private Loon device exports (nodes and device CA)
 Loon-home.generated.test*.lcf
+
 *:Zone.Identifier

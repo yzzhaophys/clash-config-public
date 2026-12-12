@@ -49,7 +49,7 @@ Clash Verge 使用 `home.yaml` 和节点生成器输出的 `proxies` 片段；�
 ## 要求
 
 - Python 3.10+
-- PyYAML：`python3 -m pip install PyYAML`
+- PyYAML：`python3 -m pip install -r requirements.txt`
 - 节点管理脚本使用 `fcntl` 文件锁，在 Linux、macOS 或 WSL 中运行。
 
 ## 快速使用
@@ -109,10 +109,10 @@ Clash Verge 使用 `home.yaml` 和节点生成器输出的 `proxies` 片段；�
 | 自建 VPS | `<主机 ID>/host.env` 及 Xray/Hysteria 配置；NAT 主机可用 `<主机 ID>/secrets/client/clash-nodes.yaml` | 每次运行自动导入 | `VPS-[US.Core]-...`、`VPS-[US.Exit]-...` 或 `VPS-[US.HomeIP]-...` | 直出和 Chain 落地默认开启；HK、JP、SG 的普通节点默认可 Relay，可由 `host_vars` 覆盖 |
 | Trusted（未纳入主机管理的自建/客户端节点） | `trusted-nodes.yaml` (`nodes` 格式) | 每次运行自动导入 | `VPS-[US.Core|Exit|HomeIP]-...`；交互时显示来源文件 | 按 `exit-type` 和 `allow-*` 字段决定，默认仅允许直出 |
 
-两种来源共享 `(region, protocol)` 编号计数器，按“自建 VPS → Trusted”的顺序分配编号。因此已有一个美国 H2 自建节点时，后续的美国
-Trusted H2 节点会使用 `H2-01`。物理节点身份分别由 VPS 目录名、
-Trusted 的稳定 `id`/原始节点名确定，用于防止同一
-物理节点自连。
+节点编号按地区和物理节点顺序分配：自建 VPS 按 `VPS_CLASH_ORDER`、主机 ID 排序，Trusted
+按 inventory 顺序追加。同一物理节点的不同协议共用编号；同一协议有多个节点时按源顺序
+分配连续编号，并为该物理节点预留足够编号，避免与后续节点冲突。物理节点身份分别由 VPS
+目录名、Trusted 的稳定 `id` 确定，用于防止同一物理节点自连。
 
 ## 节点与代理链规则
 
@@ -250,12 +250,18 @@ allow-direct-exit: false
 VLESS、Hysteria2、SOCKS5 和 Shadowsocks（ss）；新组合会追加，已有组合原位更新，其他节点保留。应用时会创建 0600
 时间戳备份并进行锁定和原子替换。判断节点是否变化时递归比较值及类型，
 嵌套参数的 `false` → `0` 或整数 → 浮点数也算更新。
+`.gitignore` 同时保护 YAML inventory 的 `.bak-*` 备份、锁和临时文件（含自定义 YAML 目标）。
+自定义无扩展名目标或其他私有文件仍应放在仓库外，或单独添加忽略规则。
 目标文件和包含凭据的临时源文件都必须禁止 group/other 访问；
 源文件与目标文件不能指向同一个文件，包括硬链接别名。
 SS2022 trusted 节点使用 `proxy.type: ss`，保留 `cipher`、`password` 和显式 `udp`。
 AES-128/256-GCM 分别校验 16/32 字节规范 Base64 密钥；2022 ChaCha20 使用 32 字节。
 不接受普通口令代替 SS2022 密钥。Mihomo/Stash 输出保留完整方法名及 UDP 字段，
 客户端须支持该方法；配置生成不代表真实网络或整条代理链已验收。
+自建 Xray Shadowsocks 仅自动转换原生 TCP/raw、无额外流 TLS 的节点；未声明
+`settings.network` 时按服务端默认 TCP 推导 `udp: false`，依据记入 `--audit`。
+`level`、`ivCheck` 和 `sockopt` 记录为仅服务端字段。其他传输、安全设置或未知字段会报错，
+须通过客户端 inventory 提供完整参数，不能静默丢弃。
 导入仍先预览再加 `--apply`，删除可用 `remove --id <id> --protocol ss` 先预览再确认；
 失败保持原 inventory，恢复按下方已有备份流程，不自动重载客户端。
 
@@ -296,7 +302,7 @@ inventory 为 `~/.config/clash/trusted-nodes.yaml`，与自建 VPS 目录无关�
 操作只修改 inventory，不会自动生成节点或重新加载客户端。
 
 已有节点按 `id + proxy.type` 更新时保留位置；删除后重新导入会追加到末尾，
-可能改变同地区、同协议的节点编号。通过 Route / Line 等组使用时，重新生成会同步
+可能改变同地区节点编号；同一物理节点的协议编号会一起调整。通过 Route / Line 等组使用时，重新生成会同步
 更新组成员和代理链引用，筛选归属不受编号变化影响；具体节点的已保存选择或
 自动组候选顺序可能变化。稳定 `id` 是 inventory 身份，生成名称不是持久身份。
 
@@ -315,7 +321,7 @@ chmod 600 /path/to/landing-jp-node.yaml
 ```
 
 命令行 `remove` 省略 `--protocol` 会删除该 ID 的全部协议；
-指定 `--protocol vless|hysteria2|socks5` 时只删除一个协议。
+指定 `--protocol vless|hysteria2|socks5|ss` 时只删除一个协议。
 所有命令均可用 `--target` 指定主清单。
 
 应用导入、删除或恢复后，使用所需选项重新运行生成器，校验候选配置后再加载客户端；
@@ -412,7 +418,15 @@ rules:
 ```
 
 Stash 支持 `domain` 行为的 MRS 规则集。覆写中的 `rules` 默认放在现有规则前面；远程规则集按 `url` 配置即可。
-交互模式可以排除基础节点、按方向或逐条选择代理链；被排除节点的相关代理链不会生成。
+交互模式可以排除基础节点、选择 SS 节点是否允许作为单节点代理出口、选择代理链方向
+或逐条选择代理链，最后可以分别调整基础节点和生成代理链的顺序；被排除节点的相关代理链不会生成。
+所有生成模式默认只调整同一地区内 H2 与 VLESS 的位置，让 H2 排在 VLESS 前；其他节点位置不变。
+交互中可手动覆盖基础节点的默认顺序，并独立调整代理链顺序。每次按当前列表编号输入完整顺序
+（如基础节点 `3,1,2`、代理链 `2,1`）；直接回车保持该列表当前顺序，重复、遗漏或越界编号
+会要求重新输入。排序只调整生成文件中的排列，不修改节点名称、编号或代理链引用。
+默认允许 SS 节点直出，但仍遵守各节点自身的 `allow_direct_exit` 能力；选择禁止时，本次剩余
+SS 节点会标记为 `[Direct=false]`，不会进入 `DirectExit` 组，但仍可参与代理链。
+该 SS 选项只影响交互生成。
 日常更新时修改自建输入或 trusted inventory 后重新运行生成器，再由用户导入客户端。
 修改规则或业务组时维护 `home.yaml`；手工编辑生成文件不会回写上游，下一次生成会覆盖这些编辑。
 
@@ -476,6 +490,8 @@ Stash 支持 `domain` 行为的 MRS 规则集。覆写中的 `rules` 默认放�
 VLESS UUID 与密码一样保留首尾空格，不通过裁剪来修正输入；实际可用性仍需内核及连通性验证。
 普通输出与模板输出均保留嵌套扩展字段的浮点类型，包括科学计数法和非有限值；
 保留 YAML 值不代表客户端支持该扩展字段或数值。
+日期、带时区时间、二进制和集合等安全 YAML 类型也在普通、模板及 Stash 输出中保留；
+无法表达的 Python 类型明确报错，不转成字符串。
 
 ## DNS 与迁移条件
 
@@ -499,6 +515,9 @@ DNS 上游、解析策略和规则集映射以 `home.yaml` 当前内容为准；
 Fake-IP 豁免。新增或改名规则文件须与 `home.yaml` 一起发布。
 
 ## 维护与验证
+
+GitHub Actions 的 `Tests` 工作流在推送、Pull Request 和手动触发时，使用 Python
+3.10、3.12、3.14 执行单元测试、编译和提交差异检查；不需要私有输入或凭据。
 
 配置和脚本的行为以本 README 和测试为准。修改配置、节点生成或管理流程后运行：
 

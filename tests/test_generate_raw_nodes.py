@@ -106,6 +106,173 @@ class GeneratorTests(unittest.TestCase):
         self.assertIn("[Direct=false]", name)
         self.assertEqual(generator.node_meta(name)["direct"], "false")
 
+    def test_parse_number_order_requires_a_complete_unique_permutation(self) -> None:
+        self.assertEqual(generator.parse_number_order("3,1,2", 3), [2, 0, 1])
+        self.assertEqual(generator.parse_number_order("", 3), [0, 1, 2])
+        for value in ("1,1,2", "1,2", "1,2,4", "1,,2,3"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                generator.parse_number_order(value, 3)
+
+    def test_default_order_places_h2_before_vless_within_each_region(self) -> None:
+        proxies = [
+            {"name": generator.node_name("us", "vless", 0), "type": "vless"},
+            {"name": generator.node_name("jp", "vless", 0), "type": "vless"},
+            {"name": generator.node_name("us", "ss", 0), "type": "ss"},
+            {"name": generator.node_name("us", "hysteria2", 0), "type": "hysteria2"},
+            {"name": generator.node_name("jp", "hysteria2", 0), "type": "hysteria2"},
+        ]
+
+        ordered = generator.prioritize_h2_before_vless(proxies)
+
+        self.assertEqual(
+            [proxy["name"] for proxy in ordered],
+            [
+                proxies[3]["name"],
+                proxies[4]["name"],
+                proxies[2]["name"],
+                proxies[0]["name"],
+                proxies[1]["name"],
+            ],
+        )
+        self.assertEqual(proxies[0]["type"], "vless")
+
+    def test_protocol_indexes_align_by_physical_node_and_reserve_multiple_slots(self) -> None:
+        def proxy(host: str, protocol: str, index: int, *, direct: bool = True):
+            return {
+                "name": generator.node_name(
+                    "jp", protocol, index, "Core",
+                    allow_direct_exit=direct,
+                ),
+                "type": protocol,
+                "_physical-node-id": host,
+            }
+
+        proxies = [
+            proxy("host-a", "vless", 0),
+            proxy("host-a", "ss", 0, direct=False),
+            proxy("host-a", "hysteria2", 0),
+            proxy("host-b", "vless", 1),
+            proxy("host-b", "hysteria2", 1),
+            proxy("host-c", "vless", 2),
+            proxy("host-c", "vless", 3),
+            proxy("host-c", "hysteria2", 2),
+            proxy("host-d", "ss", 1),
+            proxy("host-d", "vless", 4),
+            proxy("host-d", "hysteria2", 3),
+        ]
+
+        generator.align_node_indices_by_physical_node(proxies)
+        self.assertEqual(
+            [generator.node_meta(proxy["name"])["idx"] for proxy in proxies],
+            ["00", "00", "00", "01", "01", "02", "03", "02", "04", "04", "04"],
+        )
+        host_a_ss = next(proxy for proxy in proxies if proxy["type"] == "ss")
+        self.assertEqual(generator.node_meta(host_a_ss["name"])["direct"], "false")
+        self.assertEqual(
+            [
+                generator.node_meta(proxy["name"])["idx"]
+                for proxy in proxies
+                if proxy["_physical-node-id"] == "host-a"
+            ],
+            ["00", "00", "00"],
+        )
+        host_a_ss["_allow-direct-exit"] = False
+        host_a_ss["_allow-chain-exit"] = True
+        host_b_vless = next(
+            proxy for proxy in proxies
+            if proxy["_physical-node-id"] == "host-b" and proxy["type"] == "vless"
+        )
+        host_b_vless["_allow-relay"] = True
+        generator.validate_generated_against_config(
+            proxies,
+            [(host_a_ss, host_b_vless)],
+        )
+
+    def test_interactive_can_disable_ss_direct_exit_without_disabling_chains(self) -> None:
+        ss_exit = {
+            "name": generator.node_name("us", "ss", 0, "Exit"),
+            "type": "ss",
+            "server": "ss.example",
+            "port": 443,
+            "cipher": "aes-128-gcm",
+            "password": "fixture-password",
+            "_allow-direct-exit": True,
+            "_allow-chain-exit": True,
+            "_chain-exit-protocol": "ss",
+            "_physical-node-id": "us-ss-exit",
+        }
+        relay = {
+            "name": generator.node_name("jp", "vless", 0, "Core"),
+            "type": "vless",
+            "server": "relay.example",
+            "port": 443,
+            "uuid": "fixture-uuid",
+            "_allow-direct-exit": True,
+            "_allow-relay": True,
+            "_allow-chain-exit": False,
+            "_relay-protocol": "vless",
+            "_physical-node-id": "jp-relay",
+        }
+        second_relay = {
+            "name": generator.node_name("hk", "vless", 0, "Core"),
+            "type": "vless",
+            "server": "second-relay.example",
+            "port": 443,
+            "uuid": "fixture-uuid-2",
+            "_allow-direct-exit": True,
+            "_allow-relay": True,
+            "_allow-chain-exit": False,
+            "_relay-protocol": "vless",
+            "_physical-node-id": "hk-relay",
+        }
+
+        with mock.patch(
+            "builtins.input",
+            side_effect=["", "n", "2", "1", "3,2,1", "2,1"],
+        ):
+            proxies, output_format, chains = generator.interactive_selection(
+                [ss_exit, relay, second_relay]
+            )
+
+        self.assertEqual(output_format, "template")
+        self.assertEqual(proxies, [second_relay, relay, ss_exit])
+        self.assertFalse(ss_exit["_allow-direct-exit"])
+        self.assertIn("[Direct=false]", ss_exit["name"])
+        self.assertTrue(relay["_allow-direct-exit"])
+        self.assertNotIn("Direct=false", relay["name"])
+        self.assertEqual(
+            chains,
+            [(ss_exit, second_relay), (ss_exit, relay)],
+        )
+
+        groups = generator.load_mihomo_proxy_groups(generator.MIHOMO_CONFIG)
+        self.assertFalse(
+            generator._group_matches_proxy(
+                groups["🇺🇸.DirectExit-[US]"], ss_exit["name"]
+            )
+        )
+        self.assertTrue(
+            generator._group_matches_proxy(
+                groups["🇯🇵.DirectExit-[JP]"], relay["name"]
+            )
+        )
+        generator.validate_generated_against_config(proxies, chains)
+
+    def test_interactive_ss_direct_exit_defaults_to_node_capabilities(self) -> None:
+        ss_proxy = {
+            "name": generator.node_name(
+                "us", "ss", 0, "Exit", allow_direct_exit=False
+            ),
+            "type": "ss",
+            "_allow-direct-exit": False,
+        }
+        with mock.patch("builtins.input", return_value=""):
+            result = generator.interactive_ss_direct_exit([ss_proxy])
+
+        self.assertIs(result[0], ss_proxy)
+        self.assertFalse(ss_proxy["_allow-direct-exit"])
+        self.assertEqual(generator.node_meta(ss_proxy["name"])["direct"], "false")
+
 
     def test_trusted_nodes_are_loaded_with_explicit_capabilities(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -270,7 +437,6 @@ class GeneratorTests(unittest.TestCase):
                     ]
                 )
             self.assertEqual(output.read_text(encoding="utf-8"), "old output\n")
-
 
     def test_trusted_homeip_can_relay_when_enabled(self) -> None:
         source = {
@@ -935,6 +1101,47 @@ class GeneratorTests(unittest.TestCase):
                     ["--plain", "--output", "/tmp/test-output.yaml"]
                 )
 
+    def test_main_applies_default_h2_order_to_noninteractive_output(self) -> None:
+        proxies = [
+            {
+                "name": generator.node_name("jp", "vless", 0, "Exit"),
+                "type": "vless",
+                "server": "vless.example",
+                "port": 443,
+                "uuid": "fixture-uuid",
+                "_physical-node-id": "jp-azure-fixture",
+            },
+            {
+                "name": generator.node_name("jp", "hysteria2", 0, "Exit"),
+                "type": "hysteria2",
+                "server": "h2.example",
+                "port": 443,
+                "password": "fixture-password",
+                "_physical-node-id": "jp-azure-fixture",
+            },
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "nodes.yaml"
+            with (
+                mock.patch.object(generator, "collect_proxies", return_value=proxies),
+                mock.patch.object(generator, "load_trusted_nodes", return_value=[]),
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                generator.main([
+                    "--plain", "--no-stash", "--output", str(output),
+                ])
+
+            rendered = yaml.safe_load(output.read_text())
+
+        self.assertEqual(
+            [proxy["type"] for proxy in rendered["proxies"]],
+            ["hysteria2", "vless"],
+        )
+        self.assertEqual(
+            [generator.node_meta(proxy["name"])["idx"]
+             for proxy in rendered["proxies"]],
+            ["00", "00"],
+        )
 
     def test_interactive_template_contains_only_real_nodes(self) -> None:
         proxy = {

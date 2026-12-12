@@ -6,6 +6,7 @@ import math
 import os
 import tempfile
 import unittest
+from datetime import date, datetime, timezone, timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -42,6 +43,39 @@ def convert(stream=None):
 
 
 class FileSafetyTests(unittest.TestCase):
+    def test_safe_yaml_extension_types_survive_all_outputs(self):
+        source = trusted()
+        values = [date(2026, 11, 15), datetime(2026, 11, 15, 12, 30, 1, 123456),
+                  datetime(2026, 11, 15, tzinfo=timezone(timedelta(hours=8))),
+                  b'\x00\xff\nfixture', b'', {'one', 'two'}, set()]
+        source['proxy']['custom-extension'] = {'nested': values}
+        inventory = self.write('input.yaml', yaml.safe_dump({'nodes': [source]}))
+        proxies = g.load_trusted_nodes(inventory, {})
+        plain, template, stash = [self.root / name for name in
+                                  ('plain.yaml', 'template.yaml', 'nodes.stoverride')]
+        g.write_plain(proxies, plain)
+        g.write_template(proxies, [], template)
+        g.secure_write(stash, g.render_stash_override(proxies, []))
+        for output in (plain, template, stash):
+            with self.subTest(output=output.name):
+                actual = load_yaml(output)['proxies'][0]['custom-extension']['nested']
+                self.assertEqual(actual, values)
+                self.assertEqual([type(value) for value in actual],
+                                 [type(value) for value in values])
+
+    def test_unsupported_extension_type_fails_before_replacing_outputs(self):
+        class Unsupported:
+            def __str__(self):
+                return 'synthetic-secret'
+
+        proxy = g.normalize_trusted_nodes([trusted()], {}, self.root / 'input')[0]
+        proxy['custom-extension'] = {'nested': [Unsupported()]}
+        output = self.write('template.yaml', 'old output\n')
+        with self.assertRaisesRegex(ValueError, 'Unsupported') as error:
+            g.write_template([proxy], [], output)
+        self.assertEqual(output.read_text(), 'old output\n')
+        self.assertNotIn('synthetic-secret', str(error.exception))
+
     def test_invalid_later_destination_keeps_all_old_outputs(self):
         source = self.write('input.yaml', yaml.safe_dump({'nodes': [trusted()]}))
         main = self.write('main.yaml', 'OLD MAIN')
@@ -57,7 +91,6 @@ class FileSafetyTests(unittest.TestCase):
                         '--raw-output', str(raw), '--stash-output', str(invalid)])
             self.assertEqual(main.read_text(), 'OLD MAIN')
             self.assertEqual(raw.read_text(), 'OLD RAW')
-
 
     def test_outputs_cannot_be_ancestors_of_each_other(self):
         parent = self.root / 'new-output'
@@ -153,7 +186,6 @@ class FileSafetyTests(unittest.TestCase):
                 with self.subTest(label=label, output=output.name), self.assertRaisesRegex(SystemExit, '输入文件'):
                     g.validate_output_paths([(label, output)], [source])
 
-
     def test_hardlinked_outputs_are_rejected(self):
         first = self.write('one', 'keep')
         second = self.root / 'two'
@@ -181,7 +213,6 @@ class FileSafetyTests(unittest.TestCase):
                     '--trusted-nodes-file', str(source), '--output', str(source)])
         self.assertEqual(source.read_bytes(), before)
 
-
     def test_explicit_missing_trusted_file_fails_before_collecting_or_writing(self):
         output = self.write('out.yaml', 'old output\n')
         with mock.patch.object(g, 'collect_proxies') as collect:
@@ -191,7 +222,6 @@ class FileSafetyTests(unittest.TestCase):
                         '--output', str(output)])
             collect.assert_not_called()
         self.assertEqual(output.read_text(), 'old output\n')
-
 
     def test_input_discovery_protects_all_source_kinds(self):
         host = self.root / 'vps-us'
@@ -218,7 +248,6 @@ class FileSafetyTests(unittest.TestCase):
         self.assertEqual(output.read_text(), 'OLD MAIN')
         self.assertEqual(raw.read_text(), 'OLD RAW')
         self.assertEqual(stash.read_text(), 'OLD STASH')
-
 
     def test_clash_nested_parameters_survive_all_yaml_outputs(self):
         source = trusted()
@@ -367,6 +396,19 @@ class ConversionTests(unittest.TestCase):
         self.assertEqual(convert({'network': 'grpc', 'grpcSettings': {'serviceName': ''}})['grpc-opts'],
                          {'grpc-service-name': ''})
 
+    def test_vless_credentials_preserved_in_inventory_and_server(self):
+        credential = ' ' + UUID + ' '
+        source = trusted()
+        source['proxy']['uuid'] = credential
+        result = g.normalize_trusted_nodes([source], {}, Path('fixture'))[0]
+        self.assertEqual(result['uuid'], credential)
+        with tempfile.TemporaryDirectory() as directory:
+            host = Path(directory) / 'vps-us'
+            data = inbound()
+            data['settings']['clients'][0]['id'] = credential
+            g.secure_write(host / 'secrets/xray-inbounds.json', json.dumps({'inbounds': [data]}))
+            result = g.xray_nodes(host, {'VPS_CLASH_REGION': 'us', 'VPS_HOST': 'node.example'}, {})[0]
+            self.assertEqual(result['uuid'], credential)
 
     def test_unmapped_fields_fail_without_echoing_values(self):
         for stream in ({'network': 'xhttp'}, {'network': 'ws', 'wsSettings': {'unknown': 'SECRET'}},
@@ -479,7 +521,6 @@ class ConversionTests(unittest.TestCase):
                 for output in outputs:
                     self.assertEqual(output.read_text(), 'old output\n')
 
-
     def test_hysteria_obfs_and_password_preserved(self):
         result = hysteria_options({'auth': {'type': 'password', 'password': ' pw '},
                                    'obfs': {'type': 'salamander', 'salamander': {'password': ' obfs '}}}, 'fixture')
@@ -523,20 +564,6 @@ class ConversionTests(unittest.TestCase):
             source['proxy']['password'] = value
             with self.subTest(value=value), self.assertRaises(ValueError):
                 g.normalize_trusted_nodes([source], {}, Path('fixture'))
-
-    def test_vless_credentials_preserved_in_inventory_and_server(self):
-        credential = ' ' + UUID + ' '
-        source = trusted()
-        source['proxy']['uuid'] = credential
-        result = g.normalize_trusted_nodes([source], {}, Path('fixture'))[0]
-        self.assertEqual(result['uuid'], credential)
-        with tempfile.TemporaryDirectory() as directory:
-            host = Path(directory) / 'vps-us'
-            data = inbound()
-            data['settings']['clients'][0]['id'] = credential
-            g.secure_write(host / 'secrets/xray-inbounds.json', json.dumps({'inbounds': [data]}))
-            result = g.xray_nodes(host, {'VPS_CLASH_REGION': 'us', 'VPS_HOST': 'node.example'}, {})[0]
-            self.assertEqual(result['uuid'], credential)
 
 
 if __name__ == '__main__':
