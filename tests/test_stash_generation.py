@@ -26,7 +26,7 @@ class StashGenerationTests(unittest.TestCase):
             reference.write_text('REFERENCE')
             primary = root / 'nodes.yaml'
             generator.main([
-                '--plain', '--no-loon', '--hosts-dir', str(root / 'hosts'),
+                '--plain', '--hosts-dir', str(root / 'hosts'),
                 '--trusted-nodes-file', str(source), '--output', str(primary),
             ])
             output = root / generator.STASH_OUT.name
@@ -80,7 +80,7 @@ class StashGenerationTests(unittest.TestCase):
             primary.write_text('OLD MAIN')
             with self.assertRaisesRegex(SystemExit, '输出路径冲突'):
                 generator.main([
-                    '--plain', '--no-loon', '--hosts-dir', str(root / 'hosts'),
+                    '--plain', '--hosts-dir', str(root / 'hosts'),
                     '--trusted-nodes-file', str(source), '--output', str(primary),
                     '--stash-output', str(primary),
                 ])
@@ -107,7 +107,7 @@ class StashGenerationTests(unittest.TestCase):
                                    side_effect=ValueError('render failed')):
                 with self.assertRaisesRegex(SystemExit, 'Stash 输出'):
                     generator.main([
-                        '--plain', '--no-loon', '--hosts-dir', str(root / 'hosts'),
+                        '--plain', '--hosts-dir', str(root / 'hosts'),
                         '--trusted-nodes-file', str(source), '--output', str(primary),
                         '--stash-output', str(stash),
                     ])

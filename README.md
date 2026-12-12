@@ -1,4 +1,4 @@
-# Clash Verge Rev / Loon 配置与节点生成
+# Clash Verge Rev / Stash 配置与节点生成
 
 可复用的 Mihomo/Clash Verge Rev 配置模板，以及用于生成自建节点和代理链的脚本。
 
@@ -10,17 +10,11 @@
 | `clash-vps.generated.yaml` | `generate_raw_nodes.py` 输出的 `proxies` 片段，包含基础节点及按本次选择生成的代理链；供 Clash Verge 扩展配置使用 | 含凭据，忽略、不提交 |
 | `nodes.yaml` | 同一节点生成器输出的纯基础节点 `proxies` 列表，不含代理链 | 含凭据，忽略、不提交 |
 | `stash-nodes.generated.stoverride` | Stash override，仅含基础节点和选中的代理链 | 含凭据，忽略、不提交 |
-| `loon-nodes.conf` | 同一节点生成器输出的 Loon 基础节点、选中的代理链及 Route / Line / Chain / DirectExit 四层基础组；不含完整规则 | 含凭据，忽略、不提交 |
-| `Loon-home.template.lcf` | 公开 Loon 模板；业务组和远程规则从 `home.yaml` 同步，以六处标记接收动态节点、代理链和四层基础组；不含节点和设备 CA | 公开，提交 |
-| `Loon-home.generated.lcf` | 可选的完整 Loon 生成配置；由公开模板与本次节点、代理链和基础组合成，不覆盖手工维护的 `Loon-home.lcf` | 含凭据，忽略、不提交 |
-| `Loon-home.lcf`（可选） | 原手工维护的完整配置；生成器不读取也不自动覆盖，可作历史参考 | 含凭据，忽略、不提交 |
-| `Loon-home.generated.test*.lcf`（可选） | 从 Loon App 导出的验收配置，可能包含设备 CA；用于本地对比，不是生成器输入 | 含凭据和证书，忽略、不提交 |
 | `trusted-nodes.yaml` | `manage_trusted_nodes.py` 管理的私有 trusted inventory；也是节点生成器的输入，不是客户端配置 | 含凭据，忽略、不提交 |
 
 | 脚本或目录 | 职责 |
 | --- | --- |
-| `generate_raw_nodes.py` | 读取自建 VPS 和 trusted inventory，生成节点输出；可选用公开 Loon 模板生成完整配置，模板模式还按 `home.yaml` 校验筛选 |
-| `sync_loon_template.py` | 将 `home.yaml` 的业务组与规则引用同步到公开 Loon 模板；`--check` 可检查是否已同步 |
+| `generate_raw_nodes.py` | 读取自建 VPS 和 trusted inventory，生成 Clash/Mihomo 节点及 Stash override，并按 `home.yaml` 校验筛选 |
 | `manage_trusted_nodes.py` | 查看、预览或应用 trusted inventory 的导入、删除、恢复；只改清单，不自动重新生成客户端文件 |
 | `node_io.py` | 脚本共用的严格 YAML 读取，拒绝显式重复键 |
 | `node_conversion.py` | 服务端 Xray/Hysteria 参数到客户端节点字段的转换与审计辅助函数 |
@@ -46,14 +40,11 @@ manage_trusted_nodes.py → ~/.config/clash/trusted-nodes.yaml
 自建 VPS + trusted inventory → generate_raw_nodes.py
                               ├─ clash-vps.generated.yaml：基础节点与选中的代理链
                               ├─ nodes.yaml：纯基础节点
-                              ├─ loon-nodes.conf：节点、代理链及四层基础组
                               └─ stash-nodes.generated.stoverride：同一份节点与代理链
-公开 Loon 模板 + 本次 Loon 片段 → Loon-home.generated.lcf（可选）
 ```
 
 Clash Verge 使用 `home.yaml` 和节点生成器输出的 `proxies` 片段；生成器读取配置中的策略组
-校验节点筛选并生成 Loon 基础组，不会自动合并或重载正在运行的 Clash Verge 配置。Loon 可单独使用生成的
-`loon-nodes.conf`，或显式指定公开模板生成带固定规则的完整配置。
+校验节点筛选；Stash 输出复用相同节点和代理链，不生成策略组。脚本不会自动合并或重载客户端生效配置。
 
 ## 要求
 
@@ -86,18 +77,15 @@ Clash Verge 使用 `home.yaml` 和节点生成器输出的 `proxies` 片段；�
 - `--chains all|none`：非交互模式下生成或跳过代理链；指定该选项时默认使用模板格式。
 - `--routes 'HK<-JP,US<-HK'`：只生成指定的“最终出口 <- 中转入口”方向，并默认使用模板格式；HomeIP 可写成 `US.HomeIP<-JP`，大小写不敏感。
 - `--exclude-node REGEX`：按节点名称排除基础节点，相关代理链也会被排除。
-- `--mihomo-config PATH`：指定策略组校验和 Loon 基础组生成所用的 Mihomo 配置，默认 `home.yaml`。
+- `--mihomo-config PATH`：指定节点名称和策略组筛选校验所用的 Mihomo 配置，默认 `home.yaml`。
 - `--raw-output PATH`：额外输出仅含基础节点的 YAML。
 - `--stash-output PATH` / `--no-stash`：指定 Stash override 路径，或关闭该输出；默认在主输出同目录生成 `stash-nodes.generated.stoverride`。
-- `--loon-output PATH` / `--no-loon`：指定 Loon 片段输出文件，或关闭片段输出；不影响单独指定的完整配置输出。
-- `--loon-full-output PATH`：额外生成完整 Loon 配置。
-- `--loon-full-template PATH`：指定完整配置模板，默认 `Loon-home.template.lcf`。
 
 ### 本地文件清理
 
 `__pycache__/` 和 `tests/__pycache__/` 是可重新生成的 Python 缓存，可以清理。
-`clash-vps.generated.yaml`、`nodes.yaml`、`loon-nodes.conf`、`*.stoverride`
-以及完整 Loon 配置、设备导出文件和 `trusted-nodes.yaml`
+`clash-vps.generated.yaml`、`nodes.yaml`、`*.stoverride`、`trusted-nodes.yaml`
+以及历史客户端配置和设备导出文件
 属于被 Git 忽略的私有输入或导出产物；不要把它们当作
 垃圾删除，也不要提交。
 
@@ -266,7 +254,7 @@ VLESS、Hysteria2、SOCKS5 和 Shadowsocks（ss）；新组合会追加，已有
 源文件与目标文件不能指向同一个文件，包括硬链接别名。
 SS2022 trusted 节点使用 `proxy.type: ss`，保留 `cipher`、`password` 和显式 `udp`。
 AES-128/256-GCM 分别校验 16/32 字节规范 Base64 密钥；2022 ChaCha20 使用 32 字节。
-不接受普通口令代替 SS2022 密钥。Mihomo/Loon 输出保留完整方法名及 UDP 字段，
+不接受普通口令代替 SS2022 密钥。Mihomo/Stash 输出保留完整方法名及 UDP 字段，
 客户端须支持该方法；配置生成不代表真实网络或整条代理链已验收。
 导入仍先预览再加 `--apply`，删除可用 `remove --id <id> --protocol ss` 先预览再确认；
 失败保持原 inventory，恢复按下方已有备份流程，不自动重载客户端。
@@ -338,24 +326,23 @@ chmod 600 /path/to/landing-jp-node.yaml
   --trusted-nodes-file ~/.config/clash/trusted-nodes.yaml \
   --output clash-vps.generated.yaml \
   --raw-output nodes.yaml \
-  --loon-output loon-nodes.conf \
   --interactive
 ```
 
 退役后先在 `trusted-nodes.yaml` 中确认稳定 `id` 已删除。稳定 `id` 不会导出到
-`nodes.yaml`、`clash-vps.generated.yaml` 或 `loon-nodes.conf`，不能靠搜索它检查生成产物。
+`nodes.yaml`、`clash-vps.generated.yaml` 或 Stash override，不能靠搜索它检查生成产物。
 应在私有环境中使用退役前记录的协议、连接地址、端口及凭据组合核对三份重新生成的输出，
 同时检查基础节点和代理链；不要仅凭可能重新编号的名称或共享地址判定。
 若其他事实源仍提供同一节点，需同步退役。另行确认客户端实际加载了新配置，
 检查完备份后再按控制端保留策略处置临时源文件和过期备份；核对过程不得输出凭据。
 
 SOCKS5 使用 `proxy.type: socks5`，必须配置 `username` 和 `password`，默认只作为直出节点；
-它会进入 Clash/Mihomo 输出，Loon 输出也会转换已认证 SOCKS5，并保留可表达的 TLS、SNI、证书校验和 UDP 参数。
+它会进入 Clash/Mihomo 和 Stash 输出，保留已有 TLS、SNI、证书校验和 UDP 参数。
 
 ### 策略组筛选与故障切换
 
 `home.yaml` 是唯一维护的 Mihomo 配置，生成器会读取它的 `proxy-groups`，
-校验节点名称与实际筛选表达式，并用同一组定义输出 Loon 基础组：
+校验节点名称与实际筛选表达式；Stash 输出不包含策略组：
 
 - `DirectExit-[地区]` 匹配对应地区的 Core / Exit；US、JP、SG、HK 另有
   `DirectExit-[地区.HomeIP]` 组。两类组都排除代理链和 `[Direct=false]` 节点。
@@ -398,11 +385,6 @@ SOCKS5 使用 `proxy.type: socks5`，必须配置 `username` 和 `password`，�
 - `clash-vps.generated.yaml`：Clash Verge Rev YAML 扩展配置，包含基础节点和选中的代理链；
 - `nodes.yaml`：选中的基础节点，不含代理链；
 - `stash-nodes.generated.stoverride`：仅含 `name: stash-nodes.generated`、`category: System` 和 `proxies`；节点及代理链与 Clash Verge 模板输出一致，不包含策略组、分流规则或规则源；
-- `loon-nodes.conf`：`[Proxy]` 放本次选中的基础节点，`[Proxy Chain]` 放本次选中的可用代理链，
-  `[Proxy Group]` 按 `home.yaml` 的原名和顺序生成 Route、Line、Chain、DirectExit 四层策略组。
-  节点别名按地区、属性、协议命名：普通节点如 `hk.vless`，HomeIP 如
-  `jp.homeip.socks5`，非 HomeIP、允许作链出口且禁止直出的 Exit 节点如 `us.landing.socks5`；
-  同类节点按序号区分。代理链会引用这些别名。
 
 显式 `--plain` 时主输出默认为 `nodes.yaml`；`--template`、`--merge`、`--chains` 或
 `--routes` 时主输出默认为 `clash-vps.generated.yaml`。Stash 输出默认与主输出同目录；
@@ -430,61 +412,9 @@ rules:
 ```
 
 Stash 支持 `domain` 行为的 MRS 规则集。覆写中的 `rules` 默认放在现有规则前面；远程规则集按 `url` 配置即可。
-除非使用 `--no-loon`，每次运行都会额外生成 Loon 文件；当前转换 VLESS、Hysteria2、
-Shadowsocks 和已认证 SOCKS5，其他协议会跳过并在终端列出。Loon 代理链沿用 Clash
-本次选择的结果：`--chains none` / `--plain` 不输出链，`--routes` 仅输出选定方向的链，
-交互选择仅输出选中的链；仅支持 VLESS 作为入口。链两端都必须成功导出到 `[Proxy]`，
-否则整条链跳过并报告原因。`[Proxy]` 包含所有本次选中且 Loon 可表达的基础节点，
-包括标记 `[Direct=false]` 的代理链节点；Loon 的基础节点列表本身不能禁止用户手动选择它直连。
-链格式为 `名称 = 入口,出口`，节点、代理链和策略组成员均使用紧凑逗号分隔。
-交互模式还可以排除基础节点、选择代理链方向或逐条选择代理链；
-被排除节点的相关代理链不会生成。
-Loon 策略组只列出本次实际导出的节点和代理链。DirectExit 和 Chain 成员由
-`home.yaml` 的筛选表达式在生成时确定；空组省略，上层引用也随之删去。
-`[Remote Filter]` 用于远程订阅节点，不能筛选这里 `[Proxy]` 中的本地节点。
-组名和组间先后顺序沿用 `home.yaml`；测速参数仅输出 Loon 支持的对应项。
-现有节点集合的配置已完成 Loon 导入及导出对比；新节点、自动组切换和实际连通仍需在客户端确认。
-
-完整 Loon 配置使用公开 `Loon-home.template.lcf` 的六个 `# @generate:` 标记，
-分别填入 Proxy、Proxy Chain 和 Route、Line、Chain、DirectExit 四层基础组。
-DNS、MitM 域名等其他行原样保留。模板的业务组
-由 `sync_loon_template.py` 按 `home.yaml` 的名称、顺序、成员和图标生成；`[Remote Rule]` 按 `home.yaml` 的
-`RULE-SET` 引用顺序和独立分组注释，使用公开的 `yzzhaophys/loon-rules` 仓库中同名 `.list`。
-未用于 `rules` 的 `R-sniffer-skip-ip.list` 不加入分流订阅；`[Rule]` 的 `FINAL` 指向与 Mihomo
-同名的 `Final` 业务组。
-节点生成器不会改写这些固定内容。模板不包含
-`ca-p12` 和 `ca-passphrase`；每台设备导入后须在 Loon 中生成 CA，
-再在系统中安装并信任该证书，才能使用 MitM。节点变化后可运行：
-
-```bash
-./generate_raw_nodes.py --chains all \
-  --output clash-vps.generated.yaml \
-  --loon-output loon-nodes.conf \
-  --loon-full-output Loon-home.generated.lcf
-```
-
-也可用 `--loon-full-template PATH` 指定另一份模板。交互模式会在节点与代理链选择后询问
-是否生成完整 Loon 配置，默认不生成；选“是”写入 `Loon-home.generated.lcf`。
-非交互模式需显式指定 `--loon-full-output`。上述命令写入独立文件，
-不覆盖手工维护的 `Loon-home.lcf`。
-若新节点集合使固定手选组引用的 Route 不再存在，生成器会报错，旧输出保持不变。
-完整配置还检查节点、链及组的名称冲突和策略组循环；定义中的等号两侧可带或不带空格。
-规则引用校验覆盖远端规则的 `policy` 和本地 `FINAL`，不等同于 Loon 全部语法校验。
-修改规则或业务组时，先修改 `home.yaml` 并同步模板，再重新生成完整配置。
-日常更新流程：修改自建输入或 trusted inventory 后重新运行生成器；
-修改 Loon 固定设置时修改公开模板；修改业务组或规则时先改 `home.yaml`、同步模板，再生成完整配置并导入 App。
-手工编辑生成文件不会回写模板，下一次生成会覆盖这些编辑。
-公开模板不得加入凭据和设备 CA；完整输出包含节点凭据，必须保持私有。
-
-Loon 规则列表和模板通过两个工作流更新。`loon-rules` 每日或手动从 `home.yaml` 中定义的地址下载
-上游 YAML（MRS 提供者使用同名 YAML），全部规则转换成功后才发布列表，失败时保留旧列表；它不会因本仓库推送而运行。
-本仓库模板工作流在 `home.yaml` 推送后及每日运行；只有所需 `.list` 全部存在时才同步模板，缺少列表时保留旧模板。
-要立即更新，先运行 `loon-rules` 列表工作流，再运行本仓库模板工作流。本地修改可依次运行：
-
-```bash
-python3 ../loon-rules/build.py --home home.yaml --output ../loon-rules/lists
-python3 sync_loon_template.py --lists-dir ../loon-rules/lists
-```
+交互模式可以排除基础节点、按方向或逐条选择代理链；被排除节点的相关代理链不会生成。
+日常更新时修改自建输入或 trusted inventory 后重新运行生成器，再由用户导入客户端。
+修改规则或业务组时维护 `home.yaml`；手工编辑生成文件不会回写上游，下一次生成会覆盖这些编辑。
 
 模板模式会在写入私有输出前读取 `home.yaml`，检查策略组引用没有断链，并用实际生成的
 节点名和代理链名匹配 `DirectExit`、`Chain` 筛选表达式。
@@ -518,11 +448,8 @@ python3 sync_loon_template.py --lists-dir ../loon-rules/lists
   该文件必须存在；路径错误会在生成前停止，
   避免把缺失的 trusted 节点误当作空列表而覆盖现有输出。
 - VLESS 的 `servername` / `sni`（含 TLS 与 Reality）必须是 DNS 域名，不能填写 IP。
-  Reality 客户端必须同时提供有效 `public-key`、非空 `short-id` 和 `servername`；Clash 与 Loon
-  都拒绝输出缺字段的 Reality 节点。
-- Loon 仅导出可完整表达的节点；不支持的协议或字段会跳过整条节点并列出原因，
-  不会静默丢弃字段。请检查终端的导出数量与跳过清单；全部节点跳过时 `[Proxy]`
-  仅保留段标题。代理链沿用本次 Clash 选择的结果，仅过滤不支持的入口或端点。
+  Reality 客户端必须同时提供有效 `public-key`、非空 `short-id` 和 `servername`；
+  生成器拒绝输出缺字段的 Reality 节点。
 
 生成器不会为缺失地区创建占位节点，地区策略组只会匹配实际生成的节点。
 
@@ -533,7 +460,7 @@ python3 sync_loon_template.py --lists-dir ../loon-rules/lists
 和 direct-exit 能力应修改 `trusted-nodes.yaml` 后重新生成，不要只在客户端手动改节点名称。
 
 不要提交 `vps-*`、`host.env`、私钥、Xray/Hysteria 配置、`nodes.yaml`、
-`loon-nodes.conf` 或 `clash-vps.generated.yaml`。凭据一旦泄露，应立即轮换。
+`*.stoverride` 或 `clash-vps.generated.yaml`。凭据一旦泄露，应立即轮换。
 
 `home.yaml` 的策略组格式需要保持现有的对齐风格；编辑代理组时不要重写 `dns`、
 `rules` 或 `rule-providers`。
@@ -549,8 +476,6 @@ python3 sync_loon_template.py --lists-dir ../loon-rules/lists
 VLESS UUID 与密码一样保留首尾空格，不通过裁剪来修正输入；实际可用性仍需内核及连通性验证。
 普通输出与模板输出均保留嵌套扩展字段的浮点类型，包括科学计数法和非有限值；
 保留 YAML 值不代表客户端支持该扩展字段或数值。
-Loon 对 VLESS flow、REALITY 公钥/short-id 和 ALPN 增加类型检查，非法时跳过整条节点
-并报告原因，不将数字等强制转换成字符串。
 
 ## DNS 与迁移条件
 
@@ -571,7 +496,7 @@ DNS 上游、解析策略和规则集映射以 `home.yaml` 当前内容为准；
 自定义代理域名维护在 `rules/proxy.yaml`，自定义直连域名维护在 `rules/direct.yaml`，
 两者均使用 domain 格式的 `payload`；无规则时使用 `payload: []`。
 `R-custom-proxy` 优先于 `R-custom-direct`，重复域名会优先走代理；直连规则集同时加入
-Fake-IP 豁免。新增或改名规则文件须与 `home.yaml` 一起发布，再更新 `loon-rules` 并同步 Loon 模板。
+Fake-IP 豁免。新增或改名规则文件须与 `home.yaml` 一起发布。
 
 ## 维护与验证
 
@@ -588,21 +513,3 @@ git diff --check
 两者均不能代替真实连通、DNS 分流或故障切换测试。
 Mihomo 对 DNS policy 引用的 `classical` 规则集会提示只匹配其中的域名规则，
 加载成功不代表这些规则集的 IP 条目也参与 DNS 匹配。
-
-### Loon 导出格式与验收
-
-完整配置以本地 Loon 导出文件的格式为参考：模板使用 `ip-mode = v4-only`，
-业务策略组候选使用紧凑逗号，远端规则使用单逗号分隔。生成器保留模板的固定内容，
-因此格式调整在公开 `Loon-home.template.lcf` 中维护。
-节点仍保留输入中的可表达参数，包括 VLESS 的 `alpn=http/1.1` 和 SOCKS5 的 `udp=false`；
-不因 Loon 导出文件省略这些字段而删除。设备导出的测试配置含节点及 CA，保持 `0600` 并忽略提交；
-不得将设备证书复制进模板。
-
-修改规则或节点后，应重新验证生成配置的加载、Loon App 中的规则命中及实际网络连通。
-
-
-### VLESS/Reality 指纹转换
-
-VLESS TLS/Reality 的 `client-fingerprint: chrome` 明确导出为 Loon 的 `tls-profile=chrome`，
-依据 [Loon 单节点文档](https://nsloon.app/docs/Node/)。缺失时不补默认；其他指纹或未启用 TLS
-的指纹声明仍明确拒绝并报告，避免静默丢失握手参数。此规则适用于受管和 trusted 节点。

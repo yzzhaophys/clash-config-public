@@ -20,19 +20,8 @@ from node_conversion import (hysteria_options, validate_vless_client_parameters,
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 OUT = SCRIPT_DIR / "nodes.yaml"
-LOON_OUT = SCRIPT_DIR / "loon-nodes.conf"
 STASH_OUT = SCRIPT_DIR / "stash-nodes.generated.stoverride"
-LOON_FULL_OUT = SCRIPT_DIR / "Loon-home.generated.lcf"
-LOON_FULL_TEMPLATE = SCRIPT_DIR / "Loon-home.template.lcf"
 MIHOMO_CONFIG = SCRIPT_DIR / "home.yaml"
-LOON_FULL_MARKERS = {
-    "proxy": "[Proxy]",
-    "proxy-chain": "[Proxy Chain]",
-    "route": "[Proxy Group]",
-    "line": "[Proxy Group]",
-    "chain": "[Proxy Group]",
-    "direct-exit": "[Proxy Group]",
-}
 PROXY_GROUP_BUILTINS = {"DIRECT", "REJECT", "REJECT-DROP", "PASS"}
 
 REGION_CN = {
@@ -1156,561 +1145,6 @@ def write_plain(proxies: list[dict[str, Any]], output: Path) -> None:
     )
 
 
-def loon_quote(value: Any) -> str:
-    if value is None or isinstance(value, (dict, list, tuple, set)):
-        raise ValueError('Loon 字符串参数不能为 null 或容器')
-    text = str(value)
-    if '\r' in text or '\n' in text:
-        raise ValueError('Loon 字符串参数不能含换行')
-    text = text.replace("\\", "\\\\").replace('"', '\\"')
-    return f'"{text}"'
-
-
-def loon_atom(value: Any) -> str:
-    if isinstance(value, bool):
-        return "true" if value else "false"
-    if value is None or isinstance(value, (dict, list, tuple, set)):
-        raise ValueError('Loon 参数不能为 null 或容器')
-    text = str(value)
-    if '\r' in text or '\n' in text:
-        raise ValueError('Loon 参数不能含换行')
-    if any(char in text for char in ',="\\') or text != text.strip():
-        return loon_quote(text)
-    return text
-
-
-def loon_bool(value: Any, default: bool = False) -> bool:
-    if value is None:
-        raise ValueError('Loon 布尔参数不能为 null')
-    return yaml_bool(value, "Loon 节点布尔参数", default)
-
-
-def loon_option(key: str, value: Any) -> str:
-    if isinstance(value, list):
-        if any(not isinstance(item, str) or '\r' in item or '\n' in item for item in value):
-            raise ValueError('Loon 列表参数必须是无换行的字符串')
-        value = ",".join(str(item) for item in value)
-    return f"{key}={loon_atom(value)}"
-
-
-def loon_server_fields(proxy: dict[str, Any]) -> list[str]:
-    raw_server = proxy.get("server")
-    if isinstance(raw_server, (dict, list, set, tuple)):
-        raise ValueError("缺少 server 或 port")
-    server = str(raw_server or "").strip()
-    if not server:
-        raise ValueError("缺少 server 或 port")
-    port = parse_port(proxy.get("port"), "Loon 节点 port")
-    return [loon_atom(server), loon_atom(port)]
-
-
-def loon_transport_options(proxy: dict[str, Any]) -> list[str]:
-    network = str(proxy.get("network", "tcp")).strip().lower() or "tcp"
-    network = {"raw": "tcp", "websocket": "ws"}.get(network, network)
-    if network not in {"tcp", "ws", "http"}:
-        raise ValueError(f"Loon 不支持传输方式 {network!r}")
-
-    options = [loon_option("transport", network)] if 'network' in proxy else []
-    if network not in {"ws", "http"}:
-        return options
-
-    transport_opts = proxy.get(f"{network}-opts", {})
-    if not isinstance(transport_opts, dict):
-        raise ValueError(f"{network}-opts 必须是映射")
-    unknown = set(transport_opts) - {'path', 'headers'}
-    if unknown:
-        raise ValueError(f'Loon 无法保留 {network}-opts 字段：{", ".join(sorted(unknown))}')
-    if 'path' in transport_opts:
-        path = transport_opts['path']
-        if isinstance(path, list):
-            if len(path) != 1:
-                raise ValueError('Loon 无法保留多个或空的 path 列表')
-            path = path[0]
-        if not isinstance(path, str):
-            raise ValueError('Loon path 必须是字符串')
-        options.append(loon_option('path', path))
-    headers = transport_opts.get("headers", {})
-    if not isinstance(headers, dict):
-        raise ValueError(f"{network}-opts.headers 必须是映射")
-    if any(not isinstance(k, str) or k.lower() != 'host' for k in headers) or len(headers) > 1:
-        raise ValueError('Loon 无法保留非 Host 或重复的传输 headers')
-    if headers:
-        host = next(iter(headers.values()))
-        if isinstance(host, list):
-            if len(host) != 1:
-                raise ValueError('Loon 无法保留多个或空的 Host 列表')
-            host = host[0]
-        if not isinstance(host, str):
-            raise ValueError('Loon Host 必须是字符串')
-        options.append(loon_option('host', host))
-    return options
-
-
-def loon_vless(proxy: dict[str, Any]) -> str:
-    uuid = require_nonempty_string(proxy.get('uuid'), 'VLESS uuid', trim=False)
-    validate_vless_client_parameters(proxy, 'Loon VLESS')
-    fields = ["VLESS", *loon_server_fields(proxy), loon_quote(uuid)]
-    options = loon_transport_options(proxy)
-    if 'client-fingerprint' in proxy:
-        options.append(loon_option('tls-profile', proxy['client-fingerprint']))
-
-    reality = proxy.get("reality-opts") or {}
-    if reality and not isinstance(reality, dict):
-        raise ValueError("reality-opts 必须是映射")
-    if "reality-opts" in proxy:
-        options.extend([
-            f"public-key={loon_quote(reality['public-key'])}",
-            loon_option("short-id", reality["short-id"]),
-        ])
-
-    if 'flow' in proxy:
-        options.append(loon_option('flow', proxy['flow']))
-    for key, output_key in [('udp', 'udp'), ('tls', 'over-tls')]:
-        if key in proxy:
-            options.append(loon_option(output_key, loon_bool(proxy[key])))
-    sni = proxy.get('sni', proxy.get('servername'))
-    if sni is not None:
-        options.append(loon_option("sni", sni))
-    if 'skip-cert-verify' in proxy:
-        options.append(loon_option('skip-cert-verify', loon_bool(proxy['skip-cert-verify'])))
-    if 'alpn' in proxy:
-        options.append(loon_option("alpn", proxy["alpn"]))
-    return ",".join([*fields, *options])
-
-
-def loon_hysteria2(proxy: dict[str, Any]) -> str:
-    password = require_nonempty_string(proxy.get('password'), 'Hysteria2 password', trim=False)
-    fields = ["Hysteria2", *loon_server_fields(proxy), loon_quote(password)]
-    options: list[str] = []
-    sni = proxy.get('sni', proxy.get('servername'))
-    if sni is not None:
-        options.append(loon_option("sni", sni))
-    if 'skip-cert-verify' in proxy:
-        options.append(loon_option('skip-cert-verify', loon_bool(proxy['skip-cert-verify'])))
-    if "fast-open" in proxy:
-        options.append(loon_option("fast-open", loon_bool(proxy["fast-open"])))
-    if 'salamander-password' in proxy:
-        options.append(
-            f"salamander-password={loon_quote(proxy['salamander-password'])}"
-        )
-    elif 'obfs-password' in proxy:
-        options.append(
-            f"salamander-password={loon_quote(proxy['obfs-password'])}"
-        )
-    if "udp" in proxy:
-        options.append(loon_option("udp", loon_bool(proxy["udp"])))
-    return ",".join([*fields, *options])
-
-
-def loon_shadowsocks(proxy: dict[str, Any]) -> str:
-    raw_cipher = proxy.get("cipher")
-    cipher = (
-        ""
-        if isinstance(raw_cipher, (dict, list, set, tuple))
-        else str(raw_cipher or "").strip()
-    )
-    password = proxy.get("password")
-    if not cipher or password is None or password == "" or isinstance(
-        password, (dict, list, set, tuple)
-    ):
-        raise ValueError("Shadowsocks 缺少 cipher 或 password")
-    fields = [
-        "Shadowsocks",
-        *loon_server_fields(proxy),
-        loon_atom(cipher),
-        loon_quote(password),
-    ]
-    options: list[str] = []
-    plugin = str(proxy.get("plugin", "")).strip().lower()
-    if plugin:
-        if plugin not in {"obfs", "simple-obfs"}:
-            raise ValueError(f"Loon 不支持 Shadowsocks 插件 {plugin!r}")
-        plugin_opts = proxy.get("plugin-opts") or {}
-        if not isinstance(plugin_opts, dict):
-            raise ValueError("plugin-opts 必须是映射")
-        if "mode" in plugin_opts:
-            options.append(loon_option("obfs-name", plugin_opts["mode"]))
-        if "host" in plugin_opts:
-            options.append(loon_option("obfs-host", plugin_opts["host"]))
-        if "path" in plugin_opts:
-            options.append(loon_option("obfs-uri", plugin_opts["path"]))
-    if "udp" in proxy:
-        options.append(loon_option("udp", loon_bool(proxy["udp"])))
-    return ",".join([*fields, *options])
-
-
-def loon_socks5(proxy: dict[str, Any]) -> str:
-    require_socks5_credentials(proxy, "SOCKS5")
-    fields = [
-        "socks5",
-        *loon_server_fields(proxy),
-        loon_atom(proxy["username"]),
-        loon_quote(proxy["password"]),
-    ]
-    options: list[str] = []
-    if "tls" in proxy:
-        options.append(loon_option("over-tls", loon_bool(proxy["tls"])))
-    sni = proxy.get("sni", proxy.get("servername"))
-    if sni is not None:
-        options.append(loon_option("sni", sni))
-    if "skip-cert-verify" in proxy:
-        options.append(loon_option("skip-cert-verify", loon_bool(proxy["skip-cert-verify"])))
-    if "udp" in proxy:
-        options.append(loon_option("udp", loon_bool(proxy["udp"])))
-    return ",".join([*fields, *options])
-
-
-def loon_node_body(proxy: dict[str, Any]) -> str:
-    protocol = str(proxy.get("type", "")).strip().lower()
-    converters = {
-        "vless": loon_vless,
-        "hysteria2": loon_hysteria2,
-        "ss": loon_shadowsocks,
-        "socks5": loon_socks5,
-    }
-    converter = converters.get(protocol)
-    if converter is None:
-        raise ValueError(f"Loon 不支持节点协议 {protocol or '<empty>'}")
-    common = {'name', 'type', 'server', 'port', 'udp'}
-    supported = {
-        'vless': {'uuid', 'flow', 'tls', 'network', 'ws-opts', 'http-opts',
-                  'reality-opts', 'sni', 'servername', 'skip-cert-verify', 'alpn', 'encryption', 'client-fingerprint'},
-        'hysteria2': {'password', 'sni', 'servername', 'skip-cert-verify',
-                      'fast-open', 'salamander-password', 'obfs', 'obfs-password'},
-        'ss': {'cipher', 'password', 'plugin', 'plugin-opts'},
-        'socks5': {'username', 'password', 'tls', 'sni', 'servername', 'skip-cert-verify'},
-    }
-    unknown = set(clean_proxy(proxy)) - common - supported[protocol]
-    if unknown:
-        raise ValueError(f'Loon 无法保留字段：{", ".join(sorted(unknown))}')
-    if 'sni' in proxy and 'servername' in proxy and proxy['sni'] != proxy['servername']:
-        raise ValueError('Loon sni 与 servername 冲突')
-    for key in ('sni', 'servername'):
-        if key in proxy and not isinstance(proxy[key], str):
-            raise ValueError(f'Loon {key} 必须是字符串')
-    if protocol == 'vless':
-        if 'client-fingerprint' in proxy:
-            # Loon documents tls-profile=chrome. Keep unsupported fingerprints explicit.
-            if proxy['client-fingerprint'] != 'chrome' or proxy.get('tls') is not True:
-                raise ValueError('Loon client-fingerprint 仅支持 TLS/Reality 的 chrome → tls-profile=chrome')
-        if 'flow' in proxy and (not isinstance(proxy['flow'], str)
-                                or '\n' in proxy['flow'] or '\r' in proxy['flow']):
-            raise ValueError('Loon flow 必须是有效字符串')
-        if 'alpn' in proxy and (not isinstance(proxy['alpn'], list)
-                                or any(not isinstance(v, str) for v in proxy['alpn'])):
-            raise ValueError('Loon alpn 必须是字符串列表')
-        if proxy.get('encryption', 'none') not in ('', 'none'):
-            raise ValueError('Loon 无法保留 VLESS encryption')
-        reality = proxy.get('reality-opts', {})
-        if not isinstance(reality, dict) or set(reality) - {'public-key', 'short-id'}:
-            raise ValueError('Loon 无法保留 reality-opts 字段')
-        if reality and not reality.get('public-key'):
-            raise ValueError('Loon REALITY 缺少 public-key')
-        if 'public-key' in reality:
-            require_nonempty_string(reality['public-key'], 'Loon REALITY public-key', trim=False)
-        if 'short-id' in reality and not isinstance(reality['short-id'], str):
-            raise ValueError('Loon REALITY short-id 必须是字符串')
-        network = proxy.get('network', 'tcp')
-        if not isinstance(network, str):
-            raise ValueError('Loon network 必须是字符串')
-        network = network.strip().lower() or 'tcp'
-        network = {'raw': 'tcp', 'websocket': 'ws'}.get(network, network)
-        for key in {'ws-opts', 'http-opts'} & set(proxy):
-            if key != f'{network}-opts':
-                raise ValueError(f'Loon {key} 与 network 不一致')
-    if protocol == 'hysteria2':
-        if 'obfs' in proxy and proxy['obfs'] != 'salamander':
-            raise ValueError('Loon 不支持该 obfs 类型')
-        if 'obfs-password' in proxy and proxy.get('obfs') != 'salamander':
-            raise ValueError('Loon obfs-password 缺少明确的 salamander 类型')
-        if proxy.get('obfs') == 'salamander':
-            require_nonempty_string(proxy.get('obfs-password'), 'Loon obfs-password', trim=False)
-        if 'salamander-password' in proxy:
-            require_nonempty_string(proxy['salamander-password'], 'Loon salamander-password', trim=False)
-            if 'obfs-password' in proxy and proxy['obfs-password'] != proxy['salamander-password']:
-                raise ValueError('Loon 混淆密码字段冲突')
-    if protocol == 'ss':
-        require_nonempty_string(proxy.get('password'), 'Shadowsocks password', trim=False)
-        opts = proxy.get('plugin-opts', {})
-        if not isinstance(opts, dict) or set(opts) - {'mode', 'host', 'path'}:
-            raise ValueError('Loon 无法保留 plugin-opts 字段')
-        if opts and not proxy.get('plugin'):
-            raise ValueError('Loon plugin-opts 缺少 plugin')
-        if any(not isinstance(value, str) for value in opts.values()):
-            raise ValueError('Loon plugin-opts 参数必须是字符串')
-    if protocol == 'socks5':
-        require_socks5_credentials(proxy, 'SOCKS5')
-    return converter(proxy)
-
-
-def loon_node_alias(proxy: dict[str, Any], counts: dict[str, int]) -> str:
-    name = str(proxy.get("name", ""))
-    meta = node_meta(name)
-    region = (meta.get("region") if meta else None) or "XX"
-    protocol = str(proxy.get("type", "node")).strip().lower()
-    protocol = {"hysteria2": "hy2"}.get(protocol, protocol or "node")
-    attribute = ""
-    if meta and meta["role"] == "HomeIP":
-        attribute = ".homeip"
-    elif (meta and meta["role"] == "Exit"
-          and proxy.get("_allow-chain-exit") is not False
-          and (proxy.get("_allow-direct-exit") is False
-               or meta["direct"] == "false")):
-        attribute = ".landing"
-    base = f"{region.lower()}{attribute}.{protocol}"
-    index = counts.get(base, 0)
-    counts[base] = index + 1
-    return base if index == 0 else f"{base}-{index:02d}"
-
-
-def loon_proxy_groups(
-    aliases: dict[str, str],
-    chain_aliases: dict[str, str],
-    mihomo_config: Path = MIHOMO_CONFIG,
-) -> list[str]:
-    """Render the active Mihomo group layers using exported Loon members."""
-    source = load_mihomo_proxy_groups(mihomo_config)
-    layers = ("Route", "Line", "Chain", "DirectExit")
-    selected = {
-        name: group for name, group in source.items()
-        if any(f".{layer}-[" in name for layer in layers)
-    }
-    members: dict[str, list[str]] = {}
-
-    def available(name: str) -> bool:
-        if name in members:
-            return bool(members[name])
-        group = selected[name]
-        if ".DirectExit-[" in name and "filter" in group:
-            candidates = [alias for original, alias in aliases.items()
-                          if _group_matches_proxy(group, original)]
-        elif ".Chain-[" in name and "filter" in group:
-            candidates = [alias for original, alias in chain_aliases.items()
-                          if _group_matches_proxy(group, original)]
-        else:
-            candidates = [candidate for candidate in group["proxies"]
-                          if candidate in {"DIRECT", "REJECT"}
-                          or (candidate in selected and available(candidate))]
-        # The Mihomo graph is already checked for cycles by load_mihomo_proxy_groups.
-        members[name] = list(dict.fromkeys(candidates))
-        return bool(members[name])
-
-    for name in selected:
-        available(name)
-
-    lines: list[str] = []
-    for layer in layers:
-        for name, group in selected.items():
-            if f".{layer}-[" not in name or not members.get(name):
-                continue
-            kind = group["type"]
-            if kind not in {"select", "url-test", "fallback"}:
-                raise ValueError(f"Loon 不支持策略组类型 {kind}: {name}")
-            options = [kind, *members[name]]
-            if kind != "select":
-                if "url" in group:
-                    options.append(f"url = {group['url']}")
-                if "interval" in group:
-                    options.append(f"interval = {group['interval']}")
-                if kind == "url-test" and "tolerance" in group:
-                    options.append(f"tolerance = {group['tolerance']}")
-                if kind == "fallback" and "timeout" in group:
-                    options.append(f"max-timeout = {group['timeout']}")
-            lines.append(f"{name} = {','.join(map(str, options))}")
-    return lines
-
-
-def write_loon(
-    proxies: list[dict[str, Any]],
-    output: Path,
-    chains: list[tuple[dict[str, Any], dict[str, Any]]] = (),
-    mihomo_config: Path = MIHOMO_CONFIG,
-) -> tuple[int, int, list[str]]:
-    """Write Loon nodes and the selected, representable proxy chains."""
-    node_lines: list[str] = []
-    chain_lines: list[str] = []
-    counts: dict[str, int] = {}
-    skipped: list[str] = []
-    aliases: dict[str, str] = {}
-    chain_aliases: dict[str, str] = {}
-    valid_pairs = {
-        (exit_proxy["name"], dialer["name"])
-        for exit_proxy, dialer in chain_candidates(proxies)
-    }
-    for proxy in proxies:
-        try:
-            body = loon_node_body(proxy)
-        except ValueError as exc:
-            skipped.append(f"{proxy.get('name', '<unnamed>')}: {exc}")
-            continue
-        alias = loon_node_alias(proxy, counts)
-        aliases[proxy["name"]] = alias
-        node_lines.append(f"{alias} = {body}")
-
-    emitted_pairs: set[tuple[str, str]] = set()
-    for exit_proxy, dialer in chains:
-        pair = (exit_proxy["name"], dialer["name"])
-        if pair in emitted_pairs:
-            continue
-        if pair not in valid_pairs:
-            skipped.append(f"代理链 {pair[0]} <- {pair[1]}: 不符合组链条件")
-            continue
-        if str(dialer.get("type", "")).lower() != "vless":
-            skipped.append(f"代理链 {pair[0]} <- {pair[1]}: Loon 入口仅支持 VLESS")
-            continue
-        if pair[0] not in aliases or pair[1] not in aliases:
-            skipped.append(f"代理链 {pair[0]} <- {pair[1]}: 出入口有节点未导出到 Loon")
-            continue
-        exit_alias, entry_alias = aliases[pair[0]], aliases[pair[1]]
-        alias = f"chain.{exit_alias}.via.{entry_alias}"
-        chain_lines.append(f"{alias} = {entry_alias},{exit_alias}")
-        chain_aliases[chain_name(exit_proxy, dialer)] = alias
-        emitted_pairs.add(pair)
-
-    lines = ["[Proxy]", *node_lines]
-    if chain_lines:
-        lines.extend(["", "[Proxy Chain]", *chain_lines])
-    group_lines = loon_proxy_groups(aliases, chain_aliases, mihomo_config)
-    if group_lines:
-        lines.extend(["", "[Proxy Group]", *group_lines])
-    secure_write(output, "\n".join(lines) + "\n")
-    return len(node_lines), len(chain_lines), skipped
-
-
-def render_full_loon_config(template: str, generated: str) -> str:
-    """Fill the private Loon template with nodes, chains and nonempty base groups."""
-    parts: dict[str, list[str]] = {key: [] for key in LOON_FULL_MARKERS}
-    section = ""
-    seen_sections: set[str] = set()
-    for line in generated.splitlines():
-        if line.startswith("[") and line.endswith("]"):
-            section = line
-            if section in seen_sections:
-                raise ValueError("Loon 节点片段包含重复章节")
-            seen_sections.add(section)
-            continue
-        if not line.strip():
-            continue
-        if section == "[Proxy]":
-            parts["proxy"].append(line)
-        elif section == "[Proxy Chain]":
-            parts["proxy-chain"].append(line)
-        elif section == "[Proxy Group]":
-            matches = [key for key, token in (
-                ("route", ".Route-["), ("line", ".Line-["),
-                ("chain", ".Chain-["), ("direct-exit", ".DirectExit-["),
-            ) if token in line.split(" = ", 1)[0]]
-            if len(matches) != 1:
-                raise ValueError("Loon 节点片段包含未知的基础策略组")
-            parts[matches[0]].append(line)
-        else:
-            raise ValueError("Loon 节点片段包含未知章节")
-    if not parts["proxy"] or "[Proxy Group]" not in seen_sections:
-        raise ValueError("Loon 节点片段缺少节点或策略组")
-
-    section = ""
-    seen_markers: set[str] = set()
-    output: list[str] = []
-    for line in template.splitlines(keepends=True):
-        raw = line.rstrip("\r\n")
-        if raw.startswith("[") and raw.endswith("]"):
-            section = raw
-        if raw.startswith("# @generate:"):
-            key = raw.removeprefix("# @generate:")
-            if key not in LOON_FULL_MARKERS or key in seen_markers:
-                raise ValueError("Loon 完整模板包含未知或重复的生成标记")
-            if section != LOON_FULL_MARKERS[key]:
-                raise ValueError("Loon 完整模板的生成标记位于错误章节")
-            seen_markers.add(key)
-            newline = "\r\n" if line.endswith("\r\n") else "\n"
-            output.extend(item + newline for item in parts[key])
-            continue
-        if section in {"[Proxy]", "[Proxy Chain]"} and raw.strip() and not raw.lstrip().startswith("#") and not (raw.startswith("[") and raw.endswith("]")):
-            raise ValueError("Loon 完整模板在动态节点章节保留了旧条目")
-        if section == "[Proxy Group]" and not raw.lstrip().startswith("#") and "=" in raw and any(
-            token in raw.split("=", 1)[0]
-            for token in (".Route-[", ".Line-[", ".Chain-[", ".DirectExit-[")
-        ):
-            raise ValueError("Loon 完整模板在动态策略组位置保留了旧条目")
-        output.append(line)
-    if seen_markers != set(LOON_FULL_MARKERS):
-        raise ValueError("Loon 完整模板缺少生成标记")
-    rendered = "".join(output)
-    validate_full_loon_references(rendered)
-    return rendered
-
-
-def validate_full_loon_references(config: str) -> None:
-    """Check names, group cycles and supported rule references before writing."""
-    section = ""
-    names: dict[str, set[str]] = {
-        "[Proxy]": set(), "[Proxy Chain]": set(), "[Proxy Group]": set(),
-    }
-    entries: list[tuple[str, str, str]] = []
-    remote_policies: list[str] = []
-    local_policies: list[str] = []
-    for line in config.splitlines():
-        line = line.strip()
-        if line.startswith("[") and line.endswith("]"):
-            section = line
-            continue
-        if not line.strip() or line.lstrip().startswith("#"):
-            continue
-        if section in names and "=" in line:
-            name, value = (part.strip() for part in line.split("=", 1))
-            if not name or not value:
-                raise ValueError("Loon 完整配置包含空名称或空定义")
-            if name in {"DIRECT", "REJECT", "REJECT-DROP"} or any(name in values for values in names.values()):
-                raise ValueError(f"Loon 完整配置包含重复名称：{name}")
-            names[section].add(name)
-            if section == "[Proxy Chain]":
-                entries.append((section, name, value))
-            if section == "[Proxy Group]":
-                entries.append((section, name, value))
-        elif section == "[Remote Rule]":
-            match = re.search(r"(?:^|,)\s*policy\s*=\s*([^,]+)", line)
-            if match:
-                remote_policies.append(match.group(1).strip())
-        elif section == "[Rule]":
-            fields = [part.strip() for part in line.split(",")]
-            if fields and fields[0] == "FINAL" and len(fields) > 1:
-                local_policies.append(fields[1])
-    available = set().union(*names.values()) | {"DIRECT", "REJECT", "REJECT-DROP"}
-    group_edges: dict[str, list[str]] = {}
-    for group_section, name, value in entries:
-        fields = [part.strip() for part in value.split(",")]
-        members = fields if group_section == "[Proxy Chain]" else fields[1:]
-        if group_section == "[Proxy Group]":
-            group_edges[name] = [member for member in members if member in names["[Proxy Group]"]]
-        for member in members:
-            if group_section == "[Proxy Group]" and re.match(
-                r"^(url|interval|max-timeout|tolerance|algorithm|img-url)\s*=", member
-            ):
-                continue
-            valid_targets = names["[Proxy]"] if group_section == "[Proxy Chain]" else available
-            if member not in valid_targets:
-                raise ValueError(f"Loon 完整配置引用了不存在的策略：{member}")
-    visiting: set[str] = set()
-    visited: set[str] = set()
-
-    def visit(name: str) -> None:
-        if name in visiting:
-            raise ValueError(f"Loon 完整配置策略组存在循环引用：{name}")
-        if name in visited:
-            return
-        visiting.add(name)
-        for member in group_edges[name]:
-            visit(member)
-        visiting.remove(name)
-        visited.add(name)
-
-    for name in group_edges:
-        visit(name)
-    for policy in remote_policies + local_policies:
-        if policy not in available:
-            raise ValueError(f"Loon 完整配置规则引用了不存在的策略：{policy}")
-
-
 def chain_name(exit_proxy: dict[str, Any], dialer: dict[str, Any]) -> str:
     exit_meta = node_meta(exit_proxy["name"])
     dialer_meta = node_meta(dialer["name"])
@@ -1848,19 +1282,6 @@ def prompt_number_selection(maximum: int) -> set[int]:
             print(f"输入无效：{exc}")
         except EOFError as exc:
             raise SystemExit("输入已结束，已取消选择") from exc
-
-
-def prompt_full_loon_output() -> bool:
-    while True:
-        try:
-            answer = input("是否额外生成完整 Loon 配置 Loon-home.generated.lcf？[y/N]：").strip().lower()
-        except EOFError as exc:
-            raise SystemExit("输入已结束，已取消选择") from exc
-        if answer in {"", "n", "no", "否"}:
-            return False
-        if answer in {"y", "yes", "是"}:
-            return True
-        print("输入无效，请输入 y 或 n。")
 
 
 def exclude_by_patterns(proxies: list[dict[str, Any]], patterns: list[str]) -> list[dict[str, Any]]:
@@ -2076,7 +1497,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--mihomo-config",
         type=Path,
         default=MIHOMO_CONFIG,
-        help=f"用于校验节点筛选并生成 Loon 策略组的 Mihomo 配置（默认 {MIHOMO_CONFIG.name}）",
+        help=f"用于校验节点筛选的 Mihomo 配置（默认 {MIHOMO_CONFIG.name}）",
     )
     parser.add_argument(
         "--hosts-dir",
@@ -2113,30 +1534,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         help="额外输出 Stash override（默认与主输出同目录）")
     parser.add_argument("--no-stash", action="store_true", help="不生成 Stash override")
     parser.add_argument('--audit', action='store_true', help='显示参数转换审计（仅字段名，不显示凭据值）')
-    parser.add_argument(
-        "--loon-output",
-        type=Path,
-        default=LOON_OUT,
-        help="额外输出 Loon 节点文件（默认 loon-nodes.conf）",
-    )
-    parser.add_argument(
-        "--no-loon",
-        dest="loon_output",
-        action="store_const",
-        const=None,
-        help="不生成 Loon 节点文件",
-    )
-    parser.add_argument(
-        "--loon-full-template",
-        type=Path,
-        default=LOON_FULL_TEMPLATE,
-        help="完整 Loon 配置模板（默认 Loon-home.template.lcf）",
-    )
-    parser.add_argument(
-        "--loon-full-output",
-        type=Path,
-        help="额外生成完整 Loon 配置；仅指定此项时才启用",
-    )
     formats = parser.add_mutually_exclusive_group()
     formats.add_argument("--plain", action="store_true", help="仅输出基础节点")
     formats.add_argument(
@@ -2279,15 +1676,8 @@ def main(argv: list[str] | None = None) -> int:
                                    ansible_host_vars_dir)
     mihomo_config = args.mihomo_config.expanduser().resolve()
     protected_inputs.append(mihomo_config)
-    loon_full_template = args.loon_full_template.expanduser().resolve()
-    if args.loon_full_output:
-        if not loon_full_template.is_file():
-            raise SystemExit('Loon 完整配置模板不存在或不是普通文件')
-        protected_inputs.append(loon_full_template)
     validate_output_paths([
         ('主输出', args.output), ('raw-output', args.raw_output),
-        ('loon-output', args.loon_output),
-        ('loon-full-output', args.loon_full_output),
         ('stash-output', args.stash_output),
     ], protected_inputs)
     try:
@@ -2314,8 +1704,6 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.interactive:
         proxies, output_format, chains = interactive_selection(proxies)
-        if args.loon_full_output is None and prompt_full_loon_output():
-            args.loon_full_output = LOON_FULL_OUT
     else:
         before = len(proxies)
         proxies = exclude_by_patterns(proxies, args.exclude_node)
@@ -2336,12 +1724,6 @@ def main(argv: list[str] | None = None) -> int:
         else:
             chains = chain_candidates(proxies)
 
-    if args.loon_full_output:
-        if not loon_full_template.is_file():
-            raise SystemExit('Loon 完整配置模板不存在或不是普通文件')
-        if loon_full_template not in protected_inputs:
-            protected_inputs.append(loon_full_template)
-
     default_output = OUT if output_format == "plain" else SCRIPT_DIR / "clash-vps.generated.yaml"
     output = (args.output or default_output).expanduser()
     stash_output = None if args.no_stash else (
@@ -2349,14 +1731,10 @@ def main(argv: list[str] | None = None) -> int:
         else output.parent / STASH_OUT.name
     )
     raw_output = args.raw_output.expanduser() if args.raw_output else None
-    loon_output = args.loon_output.expanduser() if args.loon_output else None
-    loon_full_output = args.loon_full_output.expanduser() if args.loon_full_output else None
     validate_output_paths(
         [
             ("主输出", output),
             ("raw-output", raw_output),
-            ("loon-output", loon_output),
-            ("loon-full-output", loon_full_output),
             ("stash-output", stash_output),
         ],
         protected_inputs,
@@ -2394,27 +1772,9 @@ def main(argv: list[str] | None = None) -> int:
                 secure_write(stash, render_stash_override(proxies, chains))
                 load_yaml(stash)
                 rendered.append((stash_output, stash.read_text(encoding='utf-8')))
-            if loon_output or loon_full_output:
-                label = 'Loon 输出' if loon_output else 'Loon 完整配置'
-                destination = loon_output or loon_full_output
-                loon = stage / 'loon.conf'
-                loon_count, loon_chain_count, loon_skipped = write_loon(
-                    proxies, loon, chains, mihomo_config
-                )
-                loon_text = loon.read_text(encoding='utf-8')
-                if loon_output:
-                    rendered.append((loon_output, loon_text))
-                if loon_full_output:
-                    label, destination = 'Loon 完整配置', loon_full_output
-                    full_text = render_full_loon_config(
-                        loon_full_template.read_text(encoding='utf-8'), loon_text
-                    )
-                    rendered.append((loon_full_output, full_text))
         except (OSError, ValueError) as exc:
             raise SystemExit(f'无法写入{label} {destination}：{exc}') from exc
     validate_output_paths([('主输出', output), ('raw-output', raw_output),
-                           ('loon-output', loon_output),
-                           ('loon-full-output', loon_full_output),
                            ('stash-output', stash_output)], protected_inputs)
     for destination, content in rendered:
         try:
@@ -2429,17 +1789,6 @@ def main(argv: list[str] | None = None) -> int:
         print(f"wrote {raw_output} ({len(proxies)} nodes, raw=True)")
     if stash_output:
         print(f"wrote {stash_output} ({len(proxies)} base nodes, {len(chains)} chains, format=stash)")
-    if loon_output:
-        print(f"wrote {loon_output} ({loon_count} nodes, {loon_chain_count} chains, format=loon)")
-    if loon_full_output:
-        print(f"wrote {loon_full_output} ({loon_count} nodes, {loon_chain_count} chains, format=loon-full)")
-    if loon_output or loon_full_output:
-        if loon_skipped:
-            print(f"warning: skipped {len(loon_skipped)} Loon node(s)/chain(s):")
-            for item in loon_skipped:
-                print(f"  - {item}")
-    else:
-        print("Loon 输出已禁用（--no-loon）")
     return 0
 
 

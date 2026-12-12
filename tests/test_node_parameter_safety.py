@@ -54,9 +54,10 @@ class FileSafetyTests(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaisesRegex(SystemExit, '输出路径'):
                 g.main(['--plain', '--hosts-dir', str(self.root / 'hosts'),
                         '--trusted-nodes-file', str(source), '--output', str(main),
-                        '--raw-output', str(raw), '--loon-output', str(invalid)])
+                        '--raw-output', str(raw), '--stash-output', str(invalid)])
             self.assertEqual(main.read_text(), 'OLD MAIN')
             self.assertEqual(raw.read_text(), 'OLD RAW')
+
 
     def test_outputs_cannot_be_ancestors_of_each_other(self):
         parent = self.root / 'new-output'
@@ -147,10 +148,11 @@ class FileSafetyTests(unittest.TestCase):
         symlink.symlink_to(source)
         hardlink = self.root / 'hardlink.yaml'
         os.link(source, hardlink)
-        for label in ('主输出', 'raw-output', 'loon-output', 'stash-output'):
+        for label in ('主输出', 'raw-output', 'stash-output'):
             for output in (source, symlink, hardlink):
                 with self.subTest(label=label, output=output.name), self.assertRaisesRegex(SystemExit, '输入文件'):
                     g.validate_output_paths([(label, output)], [source])
+
 
     def test_hardlinked_outputs_are_rejected(self):
         first = self.write('one', 'keep')
@@ -175,19 +177,21 @@ class FileSafetyTests(unittest.TestCase):
         source = self.write('source.yaml', yaml.safe_dump({'nodes': [trusted()]}))
         before = source.read_bytes()
         with self.assertRaisesRegex(SystemExit, '输入文件'):
-            g.main(['--plain', '--no-loon', '--hosts-dir', str(self.root / 'hosts'),
+            g.main(['--plain', '--hosts-dir', str(self.root / 'hosts'),
                     '--trusted-nodes-file', str(source), '--output', str(source)])
         self.assertEqual(source.read_bytes(), before)
+
 
     def test_explicit_missing_trusted_file_fails_before_collecting_or_writing(self):
         output = self.write('out.yaml', 'old output\n')
         with mock.patch.object(g, 'collect_proxies') as collect:
             with self.assertRaisesRegex(SystemExit, '显式指定'):
-                g.main(['--plain', '--no-loon', '--hosts-dir', str(self.root / 'hosts'),
+                g.main(['--plain', '--hosts-dir', str(self.root / 'hosts'),
                         '--trusted-nodes-file', str(self.root / 'missing.yaml'),
                         '--output', str(output)])
             collect.assert_not_called()
         self.assertEqual(output.read_text(), 'old output\n')
+
 
     def test_input_discovery_protects_all_source_kinds(self):
         host = self.root / 'vps-us'
@@ -205,15 +209,16 @@ class FileSafetyTests(unittest.TestCase):
         source = self.write('source.yaml', yaml.safe_dump({'nodes': [trusted()]}))
         output = self.write('out.yaml', 'OLD MAIN')
         raw = self.write('raw.yaml', 'OLD RAW')
-        loon = self.write('loon.conf', 'OLD LOON')
-        with mock.patch.object(g, 'write_loon', side_effect=ValueError('conversion failed')):
-            with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(SystemExit, 'Loon'):
+        stash = self.write('nodes.stoverride', 'OLD STASH')
+        with mock.patch.object(g, 'render_stash_override', side_effect=ValueError('conversion failed')):
+            with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(SystemExit, 'Stash'):
                 g.main(['--plain', '--hosts-dir', str(self.root / 'hosts'),
                         '--trusted-nodes-file', str(source), '--output', str(output),
-                        '--raw-output', str(raw), '--loon-output', str(loon)])
+                        '--raw-output', str(raw), '--stash-output', str(stash)])
         self.assertEqual(output.read_text(), 'OLD MAIN')
         self.assertEqual(raw.read_text(), 'OLD RAW')
-        self.assertEqual(loon.read_text(), 'OLD LOON')
+        self.assertEqual(stash.read_text(), 'OLD STASH')
+
 
     def test_clash_nested_parameters_survive_all_yaml_outputs(self):
         source = trusted()
@@ -362,20 +367,6 @@ class ConversionTests(unittest.TestCase):
         self.assertEqual(convert({'network': 'grpc', 'grpcSettings': {'serviceName': ''}})['grpc-opts'],
                          {'grpc-service-name': ''})
 
-    def test_vless_credentials_preserved_in_inventory_server_and_loon(self):
-        credential = ' ' + UUID + ' '
-        source = trusted()
-        source['proxy']['uuid'] = credential
-        result = g.normalize_trusted_nodes([source], {}, Path('fixture'))[0]
-        self.assertEqual(result['uuid'], credential)
-        self.assertIn(g.loon_quote(credential), g.loon_node_body(result))
-        with tempfile.TemporaryDirectory() as directory:
-            host = Path(directory) / 'vps-us'
-            data = inbound()
-            data['settings']['clients'][0]['id'] = credential
-            g.secure_write(host / 'secrets/xray-inbounds.json', json.dumps({'inbounds': [data]}))
-            result = g.xray_nodes(host, {'VPS_CLASH_REGION': 'us', 'VPS_HOST': 'node.example'}, {})[0]
-            self.assertEqual(result['uuid'], credential)
 
     def test_unmapped_fields_fail_without_echoing_values(self):
         for stream in ({'network': 'xhttp'}, {'network': 'ws', 'wsSettings': {'unknown': 'SECRET'}},
@@ -476,17 +467,18 @@ class ConversionTests(unittest.TestCase):
                     invalid['settings']['clients'] = value
                 g.secure_write(host / 'secrets/xray-inbounds.json',
                                json.dumps({'inbounds': [inbound(), invalid]}))
-                outputs = [root / name for name in ('main.yaml', 'raw.yaml', 'loon.conf')]
+                outputs = [root / name for name in ('main.yaml', 'raw.yaml', 'nodes.stoverride')]
                 for output in outputs:
                     g.secure_write(output, 'old output\n')
                 with mock.patch.dict(os.environ, {}, clear=True), self.assertRaises(SystemExit) as caught:
                     g.main(['--hosts-dir', str(root / 'hosts'),
                             '--plain', '--output', str(outputs[0]), '--raw-output', str(outputs[1]),
-                            '--loon-output', str(outputs[2])])
+                            '--stash-output', str(outputs[2])])
                 self.assertIn('clients', str(caught.exception))
                 self.assertNotIn('SYNTHETIC_SECRET', str(caught.exception))
                 for output in outputs:
                     self.assertEqual(output.read_text(), 'old output\n')
+
 
     def test_hysteria_obfs_and_password_preserved(self):
         result = hysteria_options({'auth': {'type': 'password', 'password': ' pw '},
@@ -532,58 +524,19 @@ class ConversionTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 g.normalize_trusted_nodes([source], {}, Path('fixture'))
 
-
-class LoonTests(unittest.TestCase):
-    def test_loon_invalid_values_are_reported_as_skips(self):
-        base = {'name': 'test', 'type': 'vless', 'server': 'node.example',
-                'port': 443, 'uuid': UUID}
-        for extra in ({'network': {}}, {'encryption': []}, {'tls': None},
-                      {'sni': None}, {'sni': ''}, {'sni': '192.0.2.1'},
-                      {'servername': None}, {'servername': ''}, {'servername': 'bad\nvalue'},
-                      {'servername': 'one.example', 'sni': 'two.example'},
-                      {'alpn': [{'invalid': True}]}, {'alpn': 123}, {'flow': 123},
-                      {'reality-opts': {'public-key': 123}},
-                      {'tls': True, 'servername': 'node.example', 'reality-opts': {
-                          'public-key': REALITY_PUBLIC_KEY, 'short-id': 123}},
-                      {'tls': True, 'reality-opts': {
-                          'public-key': REALITY_PUBLIC_KEY, 'short-id': '01'}}):
-            with self.subTest(extra=extra), tempfile.TemporaryDirectory() as tmp:
-                count, chain_count, skipped = g.write_loon([base | extra], Path(tmp) / 'loon.conf')
-                self.assertEqual(count, 0)
-                self.assertEqual(len(skipped), 1)
-
-    def test_loon_plugin_empty_strings_preserved(self):
-        body = g.loon_node_body({'type': 'ss', 'server': 'node.example', 'port': 443,
-                                'cipher': 'aes-128-gcm', 'password': ' pass ',
-                                'plugin': 'obfs', 'plugin-opts': {'mode': 'http', 'path': ''}})
-        self.assertIn('obfs-uri=', body)
-
-    def test_loon_does_not_silently_drop_top_level_or_nested_fields(self):
-        base = {'type': 'vless', 'server': 'node.example', 'port': 443, 'uuid': UUID}
-        cases = [{'client-fingerprint': 'chrome'}, {'smux': {'enabled': False}},
-                 {'encryption': 'unsupported'}, {'network': 'ws', 'ws-opts': {'max-early-data': 0}},
-                 {'network': 'ws', 'ws-opts': {'headers': {'X-Test': 'v'}}},
-                 {'tls': True, 'servername': 'node.example', 'reality-opts': {
-                     'public-key': REALITY_PUBLIC_KEY, 'short-id': '01', 'extra': 'value'}}]
-        for extra in cases:
-            with self.subTest(extra=extra), self.assertRaises(ValueError):
-                g.loon_node_body(base | extra)
-
-    def test_loon_preserves_false_values_and_no_invented_flow(self):
-        body = g.loon_node_body({'type': 'vless', 'server': 'node.example', 'port': 443,
-                                 'uuid': UUID, 'tls': True, 'udp': False, 'skip-cert-verify': False,
-                                 'servername': 'node.example',
-                                 'reality-opts': {'public-key': REALITY_PUBLIC_KEY, 'short-id': '01'}})
-        self.assertIn('udp=false', body)
-        self.assertIn('skip-cert-verify=false', body)
-        self.assertNotIn('flow=', body)
-
-    def test_loon_preserves_password_quoting(self):
-        password = ' pw "\\测试 '
-        body = g.loon_node_body({'type': 'hysteria2', 'server': 'node.example', 'port': 443,
-                                 'password': password, 'obfs': 'salamander', 'obfs-password': password})
-        self.assertIn(g.loon_quote(password), body)
-        self.assertIn('salamander-password=' + g.loon_quote(password), body)
+    def test_vless_credentials_preserved_in_inventory_and_server(self):
+        credential = ' ' + UUID + ' '
+        source = trusted()
+        source['proxy']['uuid'] = credential
+        result = g.normalize_trusted_nodes([source], {}, Path('fixture'))[0]
+        self.assertEqual(result['uuid'], credential)
+        with tempfile.TemporaryDirectory() as directory:
+            host = Path(directory) / 'vps-us'
+            data = inbound()
+            data['settings']['clients'][0]['id'] = credential
+            g.secure_write(host / 'secrets/xray-inbounds.json', json.dumps({'inbounds': [data]}))
+            result = g.xray_nodes(host, {'VPS_CLASH_REGION': 'us', 'VPS_HOST': 'node.example'}, {})[0]
+            self.assertEqual(result['uuid'], credential)
 
 
 if __name__ == '__main__':
