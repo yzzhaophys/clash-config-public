@@ -15,7 +15,7 @@ class GitignoreSafetyTests(unittest.TestCase):
             '.trusted-nodes.yaml.lock', 'private/.custom.yml.lock',
             '.trusted-nodes.yaml.random.tmp', 'private/.custom.yml.random.tmp',
         ]
-        public = ['home.yaml', 'rules/proxy.yaml', 'rules/direct.yaml',
+        public = ['home.yaml', 'rules/example.yaml',
                   'README.md', '.github/workflows/tests.yml']
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
