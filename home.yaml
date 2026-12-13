@@ -1,6 +1,6 @@
 
 # =======================================================
-# 1. 节点 Proxies  机场订阅 Proxy Providers
+# 1. 节点 Proxies / Proxy Providers
 # =======================================================
 
 proxy-providers:
@@ -28,7 +28,7 @@ global-client-fingerprint: chrome           # 全局 TLS 指纹伪装: 伪装为
 # ── 性能与连接优化 ──
 unified-delay: true                          # 统一延迟计算方式
 tcp-concurrent: true                         # 开启 TCP 并发连接，大幅加快多图网页加载速度
-keep-alive-idle: 60                          # TCP 空闲 600 秒后启动保活探针
+keep-alive-idle: 60                          # TCP 空闲 60 秒后启动保活探针
 keep-alive-interval: 15                      # 保活心跳包发送间隔 15 秒
 
 # ── 运行状态持久化 ──
@@ -105,7 +105,7 @@ dns:
   listen: 0.0.0.0:1053                       # DNS 服务监听端口
   ipv6: false                                # 关闭 IPv6 解析 保持与全局设置一致
   respect-rules: true                        # DNS 请求遵循分流规则
-  prefer-h3: false                           # 关闭 DoH/DoT 的 HTTP/3 传输，提升解析速度和稳定性
+  prefer-h3: false                           # DNS over HTTPS 不优先使用 HTTP/3
 
   # ── Fake-IP ──
   enhanced-mode: fake-ip                     # 开启 Fake-IP 增强模式 秒回假 IP，极大提升网络响应速度
@@ -116,7 +116,7 @@ dns:
   default-nameserver:                        # 基础启动 用于最底层解析下方 proxy-server-nameserver 本身及代理节点的域名
     - 223.5.5.5
     - 119.29.29.29
-  proxy-server-nameserver:                   # 节点专线 专职负责解析 “节点” 和 “订阅链接” 的真实 IP
+  proxy-server-nameserver:                   # 独立解析代理节点服务器域名，避免 DNS 解析循环
     - 119.29.29.29
     - 114.114.114.114
     - 223.5.5.5
@@ -249,7 +249,7 @@ proxy-groups:
   - {name: SaaS,        type: select, proxies: [ '🏠.Route-[US.HomeIP.Preferred]' , '🏠.Route-[JP.HomeIP.Preferred]' , '🏠.Route-[SG.HomeIP.Preferred]' , '🏠.Route-[HK.HomeIP.Preferred]' , '🌏.Route-[EastAsia]'            , '🌏.Route-[SoutheastAsia]'       , '🌏.Route-[WestAsia]'            , '🌎.Route-[Americas]'            , '🌏.Route-[Oceania]'             , '🌍.Route-[Europe]'              , 'DIRECT'                        , 'REJECT'                        ], icon: "https://raw.githubusercontent.com/uhovohu/clash/main/icons/saas.png"}  # 多个 App 共用的海外第三方服务
   - {name: ProxyMisc,   type: select, proxies: [ '🏠.Route-[US.HomeIP.Preferred]' , '🏠.Route-[JP.HomeIP.Preferred]' , '🏠.Route-[SG.HomeIP.Preferred]' , '🏠.Route-[HK.HomeIP.Preferred]' , '🌏.Route-[EastAsia]'            , '🌏.Route-[SoutheastAsia]'       , '🌏.Route-[WestAsia]'            , '🌎.Route-[Americas]'            , '🌏.Route-[Oceania]'             , '🌍.Route-[Europe]'              , 'DIRECT'                        , 'REJECT'                        ], icon: "https://raw.githubusercontent.com/uhovohu/clash/main/icons/proxymisc.png"}   # 代理杂项（VPS / 论坛 / 机场）
 
-  # ── R18 默认注释 ──
+  # ── R18 ──
   - {name: R18,         type: select, proxies: [ '🏠.Route-[US.HomeIP.Preferred]' , '🏠.Route-[JP.HomeIP.Preferred]' , '🏠.Route-[SG.HomeIP.Preferred]' , '🏠.Route-[HK.HomeIP.Preferred]' , '🌏.Route-[EastAsia]'            , '🌏.Route-[SoutheastAsia]'       , '🌏.Route-[WestAsia]'            , '🌎.Route-[Americas]'            , '🌏.Route-[Oceania]'             , '🌍.Route-[Europe]'              , 'DIRECT'                        , 'REJECT'                        ], icon: "https://raw.githubusercontent.com/yzzhaophys/clash/main/icons/r18.png"}         # 成人内容
 
   # ── CN / Final ──
@@ -291,6 +291,10 @@ proxy-groups:
   - { name : '🇮🇩.Line-[ID]'                   , url : 'http://www.gstatic.com/generate_204' , expected-status : 204 , max-failed-times : 2 , type : 'fallback' , interval : 90  , timeout : 5000 , lazy : true , proxies : [ '🇮🇩.DirectExit-[ID]'        , '🇮🇩.Chain-[ID]'        ] , hidden : false }  #
   - { name : '🇮🇳.Line-[IN]'                   , url : 'http://www.gstatic.com/generate_204' , expected-status : 204 , max-failed-times : 2 , type : 'fallback' , interval : 90  , timeout : 5000 , lazy : true , proxies : [ '🇮🇳.DirectExit-[IN]'        , '🇮🇳.Chain-[IN]'        ] , hidden : false }  #
   - { name : '🇰🇷.Line-[KR]'                   , url : 'http://www.gstatic.com/generate_204' , expected-status : 204 , max-failed-times : 2 , type : 'fallback' , interval : 90  , timeout : 5000 , lazy : true , proxies : [ '🇰🇷.DirectExit-[KR]'        , '🇰🇷.Chain-[KR]'        ] , hidden : false }  #
+
+  # ── Chain / DirectExit 自动测速组 ──
+  # 为兼容 Mihomo 和 Stash，显式保留 REJECT 作为空组兜底，避免依赖 empty-fallback。
+  # 有匹配节点时，REJECT 仍在候选列表中，实际选择取决于内核测速结果。
 
 ###  代理链出口：按最终落地区域与出口类型筛选
   - { name : '🇺🇸.Chain-[US]'                  , url : 'http://www.gstatic.com/generate_204' , expected-status : 204 , max-failed-times : 2 , type : 'url-test' , interval : 300 , tolerance : 100 , timeout : 3000 , lazy : true , include-all : true , filter : '(?i)^PrxChain-\[US\]-'           , proxies : [ 'REJECT' ] , hidden : false }
@@ -705,7 +709,7 @@ rule-providers:
   geoip-cn:               {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/cn.mrs"}                            # 国内 IP 兜底
 
   # ══════════════════════════════════════════
-  # R18 默认注释
+  # R18
   # ══════════════════════════════════════════
 
   # ── 视频、直播与信息聚合 ──
@@ -803,7 +807,7 @@ rules:
   # 1. 拦截（排在最前面）
   # ══════════════════════════════════════════
   - RULE-SET,R-icloudprivaterelay,REJECT-DROP       # iCloud 专用代理
-  - RULE-SET,R-pcdn,REJECT                          # PCDN、P2P（立刻拒绝，App 马上换回正规服务器）
+  - RULE-SET,R-pcdn,REJECT                          # PCDN、P2P（快速拒绝，促使应用回退到普通 CDN）
   - RULE-SET,R-pcdn-ip,REJECT,no-resolve            # PCDN、P2P 服务器 IP（打洞服务器按 IP 直连时也拦住）
   - RULE-SET,R-reject,REJECT-DROP                   # 自定拦截域名
   - RULE-SET,R-reject-ip,REJECT-DROP,no-resolve     # 自定拦截 IP
@@ -1083,7 +1087,7 @@ rules:
   - RULE-SET,R-geetest,CN                           # 极验验证码
 
   # ══════════════════════════════════════════
-  # R18 默认注释
+  # R18
   # ══════════════════════════════════════════
 
   # ── 视频、直播与信息聚合 ──
