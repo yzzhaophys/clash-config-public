@@ -9,7 +9,7 @@
 | `home.yaml` | 当前唯一维护的 Mihomo/Clash Verge 配置；定义 DNS、规则集、策略组、节点筛选和分流，`proxies` 为空 | 公开配置，不含节点凭据，提交 |
 | `clash-vps.generated.yaml` | `generate_raw_nodes.py` 输出的 `proxies` 片段，包含基础节点及按本次选择生成的代理链；供 Clash Verge 扩展配置使用 | 含凭据，忽略、不提交 |
 | `nodes.yaml` | 同一节点生成器输出的纯基础节点 `proxies` 列表，不含代理链 | 含凭据，忽略、不提交 |
-| `stash-nodes.generated.stoverride` | Stash override，仅含基础节点和选中的代理链 | 含凭据，忽略、不提交 |
+| `stash-nodes.generated.stoverride` | Stash override，含基础节点、选中的代理链和裁剪后的策略组 | 含凭据，忽略、不提交 |
 | `trusted-nodes.yaml` | `manage_trusted_nodes.py` 管理的私有 trusted inventory；也是节点生成器的输入，不是客户端配置 | 含凭据，忽略、不提交 |
 
 | 脚本或目录 | 职责 |
@@ -40,11 +40,11 @@ manage_trusted_nodes.py → ~/.config/clash/trusted-nodes.yaml
 自建 VPS + trusted inventory → generate_raw_nodes.py
                               ├─ clash-vps.generated.yaml：基础节点与选中的代理链
                               ├─ nodes.yaml：纯基础节点
-                              └─ stash-nodes.generated.stoverride：同一份节点与代理链
+                              └─ stash-nodes.generated.stoverride：同一份节点与代理链及裁剪后的策略组
 ```
 
 Clash Verge 使用 `home.yaml` 和节点生成器输出的 `proxies` 片段；生成器读取配置中的策略组
-校验节点筛选；Stash 输出复用相同节点和代理链，不生成策略组。脚本不会自动合并或重载客户端生效配置。
+校验节点筛选；Stash 输出复用相同节点和代理链，并按实际节点和链裁剪策略组。脚本不会自动合并或重载客户端生效配置。
 
 ## 要求
 
@@ -77,7 +77,7 @@ Clash Verge 使用 `home.yaml` 和节点生成器输出的 `proxies` 片段；�
 - `--chains all|none`：非交互模式下生成或跳过代理链；指定该选项时默认使用模板格式。
 - `--routes 'HK<-JP,US<-HK'`：只生成指定的“最终出口 <- 中转入口”方向，并默认使用模板格式；HomeIP 可写成 `US.HomeIP<-JP`，大小写不敏感。
 - `--exclude-node REGEX`：按节点名称排除基础节点，相关代理链也会被排除。
-- `--mihomo-config PATH`：指定节点名称和策略组筛选校验所用的 Mihomo 配置，默认 `home.yaml`。
+- `--mihomo-config PATH`：指定节点筛选校验及 Stash 策略组生成所用的 Mihomo 配置，默认 `home.yaml`。
 - `--raw-output PATH`：额外输出仅含基础节点的 YAML。
 - `--stash-output PATH` / `--no-stash`：指定 Stash override 路径，或关闭该输出；默认在主输出同目录生成 `stash-nodes.generated.stoverride`。
 
@@ -348,7 +348,7 @@ SOCKS5 使用 `proxy.type: socks5`，必须配置 `username` 和 `password`，�
 ### 策略组筛选与故障切换
 
 `home.yaml` 是唯一维护的 Mihomo 配置，生成器会读取它的 `proxy-groups`，
-校验节点名称与实际筛选表达式；Stash 输出不包含策略组：
+校验节点名称与实际筛选表达式；Stash 输出沿用这些筛选条件。
 
 - `DirectExit-[地区]` 匹配对应地区的 Core / Exit；US、JP、SG、HK 另有
   `DirectExit-[地区.HomeIP]` 组。两类组都排除代理链和 `[Direct=false]` 节点。
@@ -390,14 +390,14 @@ SOCKS5 使用 `proxy.type: socks5`，必须配置 `username` 和 `password`，�
 
 - `clash-vps.generated.yaml`：Clash Verge Rev YAML 扩展配置，包含基础节点和选中的代理链；
 - `nodes.yaml`：选中的基础节点，不含代理链；
-- `stash-nodes.generated.stoverride`：仅含 `name: stash-nodes.generated`、`category: System` 和 `proxies`；节点及代理链与 Clash Verge 模板输出一致，不包含策略组、分流规则或规则源；
+- `stash-nodes.generated.stoverride`：仅含 `name: stash-nodes.generated`、`category: System`、`proxies` 和 `proxy-groups: #!replace`；节点及代理链与 Clash Verge 模板输出一致，不包含分流规则或规则源；
 
 显式 `--plain` 时主输出默认为 `nodes.yaml`；`--template`、`--merge`、`--chains` 或
 `--routes` 时主输出默认为 `clash-vps.generated.yaml`。Stash 输出默认与主输出同目录；
 可用 `--stash-output` 改路径或 `--no-stash` 关闭。所有输出路径不能相同。
-Stash 与 Clash Verge 复用同一份基础节点和选中的代理链，不再裁剪或生成策略组。
+Stash 与 Clash Verge 复用同一份基础节点和选中的代理链，按照 `--mihomo-config`（默认 `home.yaml`）递归移除空策略组及其引用。为保留格式，每个策略组需沿用模板的单行 `- { ... }` 写法。
 `nodes.stoverride` 可作为本地格式参考；生成器不会自动覆盖它。
-生成器输出的 Stash 文件只包含节点和代理链。需要广告拦截时，可另建一个自定义
+需要广告拦截时，可另建一个自定义
 `.stoverride` 并与生成文件一起启用：
 
 ```yaml

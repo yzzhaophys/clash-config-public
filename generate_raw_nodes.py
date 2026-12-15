@@ -1661,13 +1661,88 @@ def write_template(
     secure_write(output, render_template(proxies, chains))
 
 
+def _replace_flow_members(line: str, members: list[str]) -> str:
+    match = re.search(r"\bproxies\s*:\s*\[", line)
+    if match is None:
+        raise ValueError("Mihomo 策略组缺少可编辑的 proxies 列表")
+    quoted: str | None = None
+    escaped = False
+    end = None
+    for index in range(match.end(), len(line)):
+        char = line[index]
+        if escaped:
+            escaped = False
+        elif char == "\\" and quoted:
+            escaped = True
+        elif char == quoted:
+            quoted = None
+        elif char in {"'", '"'} and quoted is None:
+            quoted = char
+        elif char == "]" and quoted is None:
+            end = index
+            break
+    if end is None:
+        raise ValueError("Mihomo 策略组的 proxies 列表未闭合")
+    return line[:match.end()] + " " + " , ".join(yaml_scalar(item) for item in members) + " " + line[end:]
+
+
 def render_stash_override(
     proxies: list[dict[str, Any]],
     chains: list[tuple[dict[str, Any], dict[str, Any]]],
+    mihomo_config: Path = MIHOMO_CONFIG,
 ) -> str:
-    """Wrap the same Clash nodes and chains as a Stash override."""
-    return ("name: stash-nodes.generated\ncategory: System\n"
-            + render_template(proxies, chains))
+    """Render a Stash override with only populated node and route groups."""
+    groups = load_mihomo_proxy_groups(mihomo_config)
+    names = [proxy["name"] for proxy in proxies]
+    names.extend(chain_name(*candidate) for candidate in chains)
+    members: dict[str, list[str]] = {}
+
+    def available(name: str) -> bool:
+        if name in members:
+            return bool(members[name])
+        group = groups[name]
+        if group.get("include-all"):
+            candidates = [item for item in names if _group_matches_proxy(group, item)]
+        else:
+            candidates = [item for item in group.get("proxies", [])
+                          if item in PROXY_GROUP_BUILTINS or available(item)]
+        members[name] = list(dict.fromkeys(candidates))
+        return bool(members[name])
+
+    for name in groups:
+        available(name)
+
+    source = mihomo_config.read_text(encoding="utf-8").splitlines()
+    start = next((i for i, line in enumerate(source) if line == "proxy-groups:"), None)
+    if start is None:
+        raise ValueError("Mihomo 配置缺少 proxy-groups 段")
+    end = next((i for i in range(start + 1, len(source))
+                if source[i] and not source[i][0].isspace()
+                and (not source[i].startswith("#")
+                     or source[i].startswith("# ==="))), len(source))
+    section = source[start + 1:end]
+    group_lines = [line for line in section if line.lstrip().startswith("- {")]
+    if len(group_lines) != len(groups):
+        raise ValueError("Mihomo 策略组须为逐行 flow 映射，才能保留 Stash 格式")
+    output_lines: list[str] = []
+    group_iter = iter(groups)
+    for line in section:
+        if not line.lstrip().startswith("- {"):
+            output_lines.append(line)
+            continue
+        name = next(group_iter)
+        if not members[name]:
+            continue
+        group = groups[name]
+        # Filter matches determine availability only. Keep explicit fallbacks
+        # such as REJECT alongside include-all, without duplicating nodes.
+        if not group.get("include-all") and members[name] != group.get("proxies", []):
+            line = _replace_flow_members(line, members[name])
+        output_lines.append(line)
+    while output_lines and not output_lines[-1].strip():
+        output_lines.pop()
+    proxy_text = render_template(proxies, chains)
+    return "name: stash-nodes.generated\ncategory: System\n" + proxy_text + "\n# ── 策略组 ──\nproxy-groups: #!replace\n" + "\n".join(output_lines) + "\n"
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -1676,7 +1751,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--mihomo-config",
         type=Path,
         default=MIHOMO_CONFIG,
-        help=f"用于校验节点筛选的 Mihomo 配置（默认 {MIHOMO_CONFIG.name}）",
+        help=f"用于校验节点筛选和生成 Stash 策略组的 Mihomo 配置（默认 {MIHOMO_CONFIG.name}）",
     )
     parser.add_argument(
         "--hosts-dir",
@@ -1953,7 +2028,7 @@ def main(argv: list[str] | None = None) -> int:
             if stash_output:
                 label, destination = 'Stash 输出', stash_output
                 stash = stage / 'stash.stoverride'
-                secure_write(stash, render_stash_override(proxies, chains))
+                secure_write(stash, render_stash_override(proxies, chains, mihomo_config))
                 load_yaml(stash)
                 rendered.append((stash_output, stash.read_text(encoding='utf-8')))
         except (OSError, ValueError) as exc:

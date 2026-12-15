@@ -8,10 +8,10 @@
   负责私有 trusted inventory 管理。共享 YAML 读取在 `node_io.py`，
   服务端到客户端的参数映射在 `node_conversion.py`。
 - `generate_raw_nodes.py` 输出含基础节点与可选代理链的 `clash-vps.generated.yaml`，
-  还可输出仅含基础节点的 `nodes.yaml` 和仅含节点和选中代理链的 Stash override。
+  还可输出仅含基础节点的 `nodes.yaml` 和含节点、选中代理链和策略组的 Stash override。
   三者含凭据，均被 `.gitignore` 忽略；文件职责与更新命令见 README。
 - `home.yaml` 是唯一维护的 Mihomo/Clash Verge 配置，包含规则、筛选和 DNS。
-  Stash 与 Clash Verge 复用同一份节点和选中代理链；Stash override 不输出策略组、分流规则或规则源。
+  Stash 与 Clash Verge 复用同一份节点和选中代理链；Stash override 按 home.yaml 裁剪策略组，不输出分流规则或规则源。
 - Clash Verge 使用 `home.yaml` 与节点生成器输出的 `proxies` 片段；本仓库脚本不会
   自动合并或重载生效配置。
 - 保留用户已有改动。修改脚本不代表获准覆盖、重载 Clash Verge 生效配置，
