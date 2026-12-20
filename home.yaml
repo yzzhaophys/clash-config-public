@@ -194,6 +194,8 @@ dns:
     - "rule-set:R-ntp@cn"                    # 国内 NTP
     - "rule-set:R-games-cn"                  # 国内游戏
     - "rule-set:R-cn-misc-realip"            # 国内真实 IP 杂项
+    - '+.aitacoo.com'
+    - '+.yzznode.com'
 
 # =======================================================
 # 6. 策略组 Proxy Groups
