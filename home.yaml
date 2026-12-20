@@ -194,6 +194,7 @@ dns:
     - "rule-set:R-ntp@cn"                    # 国内 NTP
     - "rule-set:R-games-cn"                  # 国内游戏
     - "rule-set:R-cn-misc-realip"            # 国内真实 IP 杂项
+    # 自建 VPS 域名，必须保留真实 IP 解析
     - '+.aitacoo.com'
     - '+.yzznode.com'
 
