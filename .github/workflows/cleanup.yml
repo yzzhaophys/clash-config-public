@@ -1,0 +1,65 @@
+name: cleanup
+on:
+  schedule:
+    - cron: '0 0 * * 0'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Preview only (keep all runs)
+        type: boolean
+        default: true
+permissions:
+  actions: write
+concurrency: cleanup-runs
+jobs:
+  cleanup:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Apply workflow run retention
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEW: ${{ github.event_name != 'schedule' && inputs.dry_run }}
+        shell: python
+        run: |
+          import json
+          import os
+          import subprocess
+          from datetime import datetime, timedelta, timezone
+
+          endpoint = "repos/" + os.environ["GITHUB_REPOSITORY"] + "/actions/runs"
+          preview = os.environ["PREVIEW"] != "false"
+          now = datetime.now(timezone.utc)
+
+          def expired(run):
+              if run["status"] != "completed":
+                  return False
+              if run["path"] == ".github/workflows/rollback.yml":
+                  days = 90
+              else:
+                  days = {"success": 14, "cancelled": 7, "failure": 90,
+                          "timed_out": 90, "startup_failure": 90}.get(run["conclusion"])
+              if days is None:
+                  return False
+              updated = datetime.fromisoformat(run["updated_at"].replace("Z", "+00:00"))
+              return updated < now - timedelta(days=days)
+
+          # Finish pagination before deleting anything. Recheck for reruns.
+          pages = json.loads(subprocess.check_output(
+              ["gh", "api", "--paginate", "--slurp", endpoint + "?per_page=100"]))
+          candidates = {r["id"] for page in pages for r in page["workflow_runs"] if expired(r)}
+          deleted = 0
+          for run_id in sorted(candidates):
+              url = f"{endpoint}/{run_id}"
+              current = json.loads(subprocess.check_output(["gh", "api", url]))
+              if not expired(current):
+                  continue
+              print(run_id, current["path"], current["conclusion"], current["updated_at"])
+              if not preview:
+                  subprocess.run(["gh", "api", "-X", "DELETE", url], check=True)
+                  deleted += 1
+          report = f"Preview: {preview} | Candidates: {len(candidates)} | Deleted: {deleted}"
+          print(report)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              print(report, file=summary)

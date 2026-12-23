@@ -364,6 +364,10 @@ SOCKS5 使用 `proxy.type: socks5`，必须配置 `username` 和 `password`，�
 本地验证需已登录的 gh、仓库根目录的 ./mihomo 和 Python 依赖，运行
 `python3 -m scripts.validate_rules`。不需要私有节点。
 
+Actions 的 `cleanup` 每周日北京时间 08:00 按最后更新时间清理已结束的运行记录。
+成功保留 14 天，取消保留 7 天，失败、超时、启动失败和全部回滚工作流记录保留 90 天。
+其他状态跳过。手动运行默认仅预览，取消勾选 `dry_run` 才会删除。此操作不清理 Release。
+
 ### 策略组图标
 
 策略组名称使用纯英文。业务组、Route 和 Line 的 `icon` 引用本仓库
