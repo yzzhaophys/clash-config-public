@@ -4,6 +4,7 @@ import unittest
 
 import generate_raw_nodes as generator
 from node_io import load_yaml
+from scripts.validate_rules import providers, verify
 
 
 REGIONS = ("US", "JP", "SG", "HK", "MY", "TW", "AU", "UK", "DE", "NL", "FR", "AE", "ID", "IN", "KR")
@@ -16,21 +17,19 @@ class ProxyGroupPolicyTests(unittest.TestCase):
         cls.groups = {group["name"]: group for group in cls.config["proxy-groups"]}
 
     def test_rule_provider_sources(self):
-        sources = {"yzzhaophys/mihomo-rules": 0, "MetaCubeX/meta-rules-dat": 0}
-        for name, provider in self.config["rule-providers"].items():
-            with self.subTest(provider=name):
-                self.assertEqual(provider["format"], "mrs")
-                kind = {"domain": "geosite", "ipcidr": "geoip"}[provider["behavior"]]
-                url = provider["url"]
-                for repo in sources:
-                    if url.startswith(f"https://raw.githubusercontent.com/{repo}/meta/geo/{kind}/"):
-                        sources[repo] += 1
-                        break
-                else:
-                    self.fail(f"Unexpected rule source for {name}")
-                self.assertTrue(url.endswith(".mrs"))
-        self.assertEqual(sources["yzzhaophys/mihomo-rules"], 208)
-        self.assertEqual(sources["MetaCubeX/meta-rules-dat"], 71)
+        self.assertEqual(len(list(providers(self.config))), len(self.config["rule-providers"]))
+
+    def test_reject_broken_rule_sources(self):
+        for bad in ("RULE-SET,missing,DIRECT", "rule-set:missing"):
+            with self.assertRaises(ValueError):
+                list(providers(dict(self.config, rules=[bad])))
+        for change in ({"url": "https://example.org/test.mrs"}, {"format": "yaml"}):
+            config = {"rule-providers": {"test": dict(next(iter(
+                self.config["rule-providers"].values())), **change)}}
+            with self.assertRaises(ValueError):
+                list(providers(config))
+        with self.assertRaises(ValueError):
+            verify(b"wrong content", "0" * 40)
 
     def test_group_icons_are_in_repository(self):
         prefix = "https://raw.githubusercontent.com/yzzhaophys/clash-config-public/main/icons/"

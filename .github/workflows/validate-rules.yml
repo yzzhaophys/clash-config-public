@@ -1,0 +1,29 @@
+name: Validate public rules
+on:
+  schedule:
+    - cron: '30 1 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [home.yaml, node_io.py, scripts/validate_rules.py, .github/workflows/validate-rules.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install dependencies
+        run: |
+          python3 -m pip install -r requirements.txt
+          curl -fsSL --retry 3 https://github.com/MetaCubeX/mihomo/releases/download/v1.19.32/mihomo-linux-amd64-v1.19.32.gz -o mihomo.gz
+          echo '8451100836c9eda194331c2babfad490b2faf30cebc1a04b0e76fd8ac2d35d10  mihomo.gz' | sha256sum -c -
+          gzip -dc mihomo.gz > mihomo
+          chmod +x mihomo
+      - run: python3 -m unittest discover -s tests -p test_proxy_group_policy.py
+      - run: python3 -m scripts.validate_rules
+        env:
+          GH_TOKEN: ${{ github.token }}

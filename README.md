@@ -356,6 +356,14 @@ SOCKS5 使用 `proxy.type: socks5`，必须配置 `username` 和 `password`，�
 这一步不会同步原作者对规则源码或脚本的修改。合并上游源码前应审核差异，
 构建后检查规则文件，再更新客户端。客户端按 86400 秒的间隔检查规则更新。
 
+[规则检查](https://github.com/yzzhaophys/clash-config-public/actions/workflows/validate-rules.yml)
+计划每天北京时间 09:30 运行，推送到 main 修改 home.yaml 时也会运行，可手动触发。
+检查从公开模板读取当前清单，验证规则引用、策略组、远端文件哈希和 Mihomo 解码。
+非暂停状态下超过 48 小时未发布会报错。失败请查看 Actions 日志并检查
+[规则仓库](https://github.com/yzzhaophys/mihomo-rules/actions)，通知取决于 GitHub 账号设置。
+本地验证需已登录的 gh、仓库根目录的 ./mihomo 和 Python 依赖，运行
+`python3 -m scripts.validate_rules`。不需要私有节点。
+
 ### 策略组图标
 
 策略组名称使用纯英文。业务组、Route 和 Line 的 `icon` 引用本仓库
