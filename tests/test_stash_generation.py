@@ -72,24 +72,25 @@ class StashGenerationTests(unittest.TestCase):
             self.assertEqual(data['proxies'], load_yaml(clash_output)['proxies'])
 
         groups = {group['name']: group for group in data['proxy-groups']}
-        self.assertTrue(groups['🇺🇸.Chain-[US]']['include-all'])
+        self.assertTrue(groups['Chain-[US]']['include-all'])
         for group in generator.load_mihomo_proxy_groups().values():
             if group.get('include-all'):
                 self.assertNotEqual(group.get('proxies'), ['REJECT'])
-        for name in ('🇺🇸.Chain-[US]', '🇯🇵.DirectExit-[JP]'):
+        for name in ('Chain-[US]', 'DirectExit-[JP]'):
             self.assertNotIn('proxies', groups[name])
             self.assertEqual(groups[name]['empty-fallback'], 'REJECT')
-        self.assertIn('🇯🇵.DirectExit-[JP]', groups)
-        self.assertNotIn('🇺🇸.DirectExit-[US]', groups)
-        self.assertNotIn('🇫🇷.DirectExit-[FR]', groups)
-        self.assertNotIn('🇫🇷.Line-[FR]', groups)
-        self.assertEqual(groups['🇺🇸.Line-[US]']['proxies'], ['🇺🇸.Chain-[US]'])
-        self.assertEqual(groups['🌏.Route-[EastAsia]']['proxies'],
-                         ['🇯🇵.Line-[JP]'])
-        self.assertNotIn('🌍.Route-[Europe]', groups)
-        self.assertEqual(groups['♾️.Route-[Final.Fallback]']['proxies'], ['🇯🇵.Line-[JP]'])
+        self.assertIn('DirectExit-[JP]', groups)
+        self.assertNotIn('DirectExit-[US]', groups)
+        self.assertNotIn('DirectExit-[FR]', groups)
+        self.assertNotIn('Line-[FR]', groups)
+        self.assertEqual(groups['Line-[US]']['proxies'], ['Chain-[US]'])
+        self.assertEqual(groups['Route-[EastAsia]']['proxies'],
+                         ['Line-[JP]'])
+        self.assertNotIn('Route-[Europe]', groups)
+        self.assertEqual(groups['Route-[Final.Fallback]']['proxies'], ['Line-[JP]'])
         home_groups = generator.load_mihomo_proxy_groups()
-        self.assertEqual(groups['OpenAI']['icon'], home_groups['OpenAI']['icon'])
+        for name in ('OpenAI', 'Line-[JP]', 'Route-[EastAsia]'):
+            self.assertEqual(groups[name]['icon'], home_groups[name]['icon'])
         for group in groups.values():
             for member in group.get('proxies', []):
                 self.assertTrue(member in groups or member in generator.PROXY_GROUP_BUILTINS, (group["name"], member))

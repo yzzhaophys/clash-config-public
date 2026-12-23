@@ -66,7 +66,7 @@ class GeneratorTests(unittest.TestCase):
         self.assertEqual(generator.route_key(candidates[0]), ("US", "US"))
         config = generator.load_yaml(generator.MIHOMO_CONFIG)
         chain_group = next(
-            group for group in config["proxy-groups"] if group["name"] == "🇺🇸.Chain-[US]"
+            group for group in config["proxy-groups"] if group["name"] == "Chain-[US]"
         )
         self.assertRegex(generator.chain_name(*candidates[0]), chain_group["filter"])
 
@@ -248,12 +248,12 @@ class GeneratorTests(unittest.TestCase):
         groups = generator.load_mihomo_proxy_groups(generator.MIHOMO_CONFIG)
         self.assertFalse(
             generator._group_matches_proxy(
-                groups["🇺🇸.DirectExit-[US]"], ss_exit["name"]
+                groups["DirectExit-[US]"], ss_exit["name"]
             )
         )
         self.assertTrue(
             generator._group_matches_proxy(
-                groups["🇯🇵.DirectExit-[JP]"], relay["name"]
+                groups["DirectExit-[JP]"], relay["name"]
             )
         )
         generator.validate_generated_against_config(proxies, chains)
@@ -357,8 +357,8 @@ class GeneratorTests(unittest.TestCase):
             "_physical-node-id": "vps-jp-core",
         }
         groups = generator.load_mihomo_proxy_groups()
-        homeip_direct = groups["🇺🇸.DirectExit-[US.HomeIP]"]
-        homeip_chain = groups["🇺🇸.Chain-[US.HomeIP]"]
+        homeip_direct = groups["DirectExit-[US.HomeIP]"]
+        homeip_chain = groups["Chain-[US.HomeIP]"]
         chain = generator.chain_name(exit_proxy, dialer)
         self.assertTrue(generator._group_matches_proxy(homeip_direct, exit_proxy["name"]))
         self.assertTrue(generator._group_matches_proxy(homeip_chain, chain))
@@ -386,7 +386,7 @@ class GeneratorTests(unittest.TestCase):
             group = next(
                 group
                 for group in source["proxy-groups"]
-                if group["name"].endswith(".Chain-[US]")
+                if group["name"].endswith("Chain-[US]")
             )
             group["filter"] = r"(?i)^NO_MATCH$"
             template.touch(mode=0o600)
@@ -413,7 +413,7 @@ class GeneratorTests(unittest.TestCase):
             group = next(
                 group
                 for group in source["proxy-groups"]
-                if group["name"].endswith(".DirectExit-[US]")
+                if group["name"].endswith("DirectExit-[US]")
             )
             group["filter"] = r"(?i)^NO_MATCH$"
             template.touch(mode=0o600)
@@ -464,7 +464,7 @@ class GeneratorTests(unittest.TestCase):
         homeip_group = next(
             group
             for group in config["proxy-groups"]
-            if group["name"] == "🇯🇵.DirectExit-[JP.HomeIP]"
+            if group["name"] == "DirectExit-[JP.HomeIP]"
         )
         self.assertRegex(node["name"], homeip_group["filter"])
         self.assertFalse(any(

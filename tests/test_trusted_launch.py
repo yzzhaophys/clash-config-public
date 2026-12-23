@@ -77,11 +77,11 @@ class TrustedLaunchTests(unittest.TestCase):
                         and not (group.get('exclude-filter')
                                  and re.search(group['exclude-filter'], name)))
 
-            self.assertTrue(any(gp['name'].endswith('.Chain-[JP.HomeIP]')
+            self.assertTrue(any(gp['name'].endswith('Chain-[JP.HomeIP]')
                                 and includes(gp, chain['name']) for gp in groups))
             for group in groups:
                 self.assertFalse(includes(group, base['name']), group['name'])
-                if '.Chain-[' not in group['name']:
+                if 'Chain-[' not in group['name']:
                     self.assertFalse(includes(group, chain['name']), group['name'])
             self.assertEqual(len(load_yaml(root / 'raw.yaml')['proxies']), 2)
             stash = load_yaml(root / 'nodes.stoverride')

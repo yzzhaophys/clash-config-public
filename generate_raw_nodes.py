@@ -419,7 +419,11 @@ def _group_matches_proxy(group: dict[str, Any], proxy_name: str) -> bool:
 def _group_with_suffix(
     groups: dict[str, dict[str, Any]], suffix: str
 ) -> dict[str, Any] | None:
-    matches = [group for name, group in groups.items() if name.endswith(suffix)]
+    # Older templates prefix the group name with an icon and a dot.
+    matches = [
+        group for name, group in groups.items()
+        if name == suffix or name.endswith("." + suffix)
+    ]
     if len(matches) > 1:
         names = ", ".join(str(group.get("name")) for group in matches)
         raise ValueError(f"Mihomo 配置中存在重复的组后缀 {suffix}: {names}")
@@ -462,7 +466,7 @@ def validate_generated_against_config(
         direct_tag = f"{region}.HomeIP" if role == "HomeIP" else region
         _check_optional_group_match(
             groups,
-            f".DirectExit-[{direct_tag}]",
+            f"DirectExit-[{direct_tag}]",
             name,
             expected=bool(proxy.get("_allow-direct-exit", True)),
             label="DirectExit",
@@ -480,9 +484,9 @@ def validate_generated_against_config(
         exit_tag = exit_meta["region"]
         if exit_meta["role"] == "HomeIP":
             exit_tag += ".HomeIP"
-        chain_group = _group_with_suffix(groups, f".Chain-[{exit_tag}]")
+        chain_group = _group_with_suffix(groups, f"Chain-[{exit_tag}]")
         if chain_group is None or "filter" not in chain_group:
-            raise ValueError(f"Mihomo 配置缺少代理链组: .Chain-[{exit_tag}]")
+            raise ValueError(f"Mihomo 配置缺少代理链组: Chain-[{exit_tag}]")
         if not _group_matches_proxy(chain_group, chain):
             raise ValueError(
                 f"生成代理链 {chain} 未命中 Mihomo 配置筛选: {chain_group['name']}"

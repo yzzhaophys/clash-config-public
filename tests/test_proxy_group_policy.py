@@ -6,11 +6,26 @@ import generate_raw_nodes as generator
 from node_io import load_yaml
 
 
+REGIONS = ("US", "JP", "SG", "HK", "MY", "TW", "AU", "UK", "DE", "NL", "FR", "AE", "ID", "IN", "KR")
+
+
 class ProxyGroupPolicyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.config = load_yaml(generator.MIHOMO_CONFIG)
         cls.groups = {group["name"]: group for group in cls.config["proxy-groups"]}
+
+    def test_group_icons_are_in_repository(self):
+        prefix = "https://raw.githubusercontent.com/yzzhaophys/clash-config-public/main/icons/"
+        for name, group in self.groups.items():
+            with self.subTest(group=name):
+                self.assertTrue(name.isascii())
+                if name.startswith(("Chain-[", "DirectExit-[")):
+                    self.assertNotIn("icon", group)
+                    continue
+                self.assertTrue(group["icon"].startswith(prefix))
+                path = generator.MIHOMO_CONFIG.parent / "icons" / group["icon"][len(prefix):]
+                self.assertTrue(path.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
 
     def test_group_references_resolve_without_cycles(self):
         self.assertEqual(len(self.groups), len(self.config["proxy-groups"]))
@@ -50,21 +65,21 @@ class ProxyGroupPolicyTests(unittest.TestCase):
                 self.assertIn(group["type"], {"url-test", "fallback"})
                 self.assertIs(group["lazy"], True)
                 self.assertEqual(group["max-failed-times"], 2)
-                self.assertEqual(group["url"], "http://www.gstatic.com/generate_204")
-                self.assertEqual(group["expected-status"], 204)
+                self.assertNotIn("url", group)
+                self.assertNotIn("expected-status", group)
                 name = group["name"]
                 is_homeip = ".HomeIP]" in name
-                if ".Line-[" in name:
+                if "Line-[" in name:
                     self.assertEqual(group["type"], "fallback")
                     self.assertEqual(group["interval"], 90)
                     self.assertEqual(group["timeout"], 5000)
                     self.assertNotIn("tolerance", group)
-                elif ".Chain-[" in name:
+                elif "Chain-[" in name:
                     self.assertEqual(group["type"], "url-test")
                     self.assertEqual(group["interval"], 600 if is_homeip else 300)
                     self.assertEqual(group["timeout"], 3000)
                     self.assertEqual(group["tolerance"], 150 if is_homeip else 100)
-                elif ".DirectExit-[" in name:
+                elif "DirectExit-[" in name:
                     self.assertEqual(group["type"], "url-test")
                     self.assertEqual(group["interval"], 600 if is_homeip else 300)
                     self.assertEqual(group["timeout"], 3000)
@@ -84,15 +99,10 @@ class ProxyGroupPolicyTests(unittest.TestCase):
                     self.assertNotIn("tolerance", group)
 
     def test_direct_exit_and_chain_filters_match_generated_names(self):
-        flags = {
-            "US": "🇺🇸", "JP": "🇯🇵", "SG": "🇸🇬", "HK": "🇭🇰",
-            "MY": "🇲🇾", "TW": "🇹🇼", "AU": "🇦🇺", "UK": "🇬🇧",
-            "DE": "🇩🇪", "NL": "🇳🇱", "FR": "🇫🇷",
-        }
-        for region, flag in flags.items():
+        for region in REGIONS:
             with self.subTest(region=region):
-                direct_group = self.groups[f"{flag}.DirectExit-[{region}]"]
-                chain_group = self.groups[f"{flag}.Chain-[{region}]"]
+                direct_group = self.groups[f"DirectExit-[{region}]"]
+                chain_group = self.groups[f"Chain-[{region}]"]
 
                 for role in ("Core", "Exit"):
                     name = generator.node_name(region.lower(), "vless", 0, role)
@@ -108,8 +118,8 @@ class ProxyGroupPolicyTests(unittest.TestCase):
                 self.assertTrue(generator._group_matches_proxy(chain_group, chain))
 
                 if region in {"US", "JP", "SG"}:
-                    homeip_group = self.groups[f"{flag}.DirectExit-[{region}.HomeIP]"]
-                    homeip_chain_group = self.groups[f"{flag}.Chain-[{region}.HomeIP]"]
+                    homeip_group = self.groups[f"DirectExit-[{region}.HomeIP]"]
+                    homeip_chain_group = self.groups[f"Chain-[{region}.HomeIP]"]
                     homeip = generator.node_name(region.lower(), "vless", 0, "HomeIP")
                     homeip_exit = {"name": generator.node_name(region.lower(), "vless", 1, "HomeIP")}
                     homeip_chain = generator.chain_name(homeip_exit, dialer)
@@ -123,43 +133,38 @@ class ProxyGroupPolicyTests(unittest.TestCase):
         ))
 
     def test_regional_lines_use_configured_chain_and_direct_exit_order(self):
-        flags = {
-            "US": "🇺🇸", "JP": "🇯🇵", "SG": "🇸🇬", "HK": "🇭🇰",
-            "MY": "🇲🇾", "TW": "🇹🇼", "AU": "🇦🇺", "UK": "🇬🇧",
-            "DE": "🇩🇪", "NL": "🇳🇱", "FR": "🇫🇷",
-        }
-        for region, flag in flags.items():
+        for region in REGIONS:
             with self.subTest(region=region):
-                line = self.groups[f"{flag}.Line-[{region}]"]
-                chain = f"{flag}.Chain-[{region}]"
-                direct = f"{flag}.DirectExit-[{region}]"
+                line = self.groups[f"Line-[{region}]"]
+                chain = f"Chain-[{region}]"
+                direct = f"DirectExit-[{region}]"
                 self.assertEqual(line["proxies"], [direct, chain])
 
     def test_homeip_preferred_routes_follow_configured_fallbacks(self):
-        for region, flag in {"US": "🇺🇸", "JP": "🇯🇵", "SG": "🇸🇬", "HK": "🇭🇰"}.items():
-            name = f"🏠.Route-[{region}.HomeIP.Preferred]"
+        for region in ("US", "JP", "SG", "HK"):
+            name = f"Route-[{region}.HomeIP.Preferred]"
             with self.subTest(route=name):
-                expected = [f"{flag}.Line-[{region}.HomeIP]", f"{flag}.Line-[{region}]"]
+                expected = [f"Line-[{region}.HomeIP]", f"Line-[{region}]"]
                 self.assertEqual(self.groups[name]["proxies"], expected)
 
     def test_region_routes_follow_configured_members(self):
         expected = {
-            "🌏.Route-[EastAsia]": [
-                "🇯🇵.Line-[JP]", "🇭🇰.Line-[HK]", "🇰🇷.Line-[KR]", "🇹🇼.Line-[TW]",
+            "Route-[EastAsia]": [
+                "Line-[JP]", "Line-[HK]", "Line-[KR]", "Line-[TW]",
             ],
-            "🌏.Route-[SoutheastAsia]": [
-                "🇲🇾.Line-[MY]", "🇮🇩.Line-[ID]", "🇮🇳.Line-[IN]", "🇸🇬.Line-[SG]",
+            "Route-[SoutheastAsia]": [
+                "Line-[MY]", "Line-[ID]", "Line-[IN]", "Line-[SG]",
             ],
-            "🌏.Route-[WestAsia]": ["🇦🇪.Line-[AE]"],
-            "🌎.Route-[Americas]": [
-                "🇺🇸.Line-[US]",
+            "Route-[WestAsia]": ["Line-[AE]"],
+            "Route-[Americas]": [
+                "Line-[US]",
             ],
-            "🌏.Route-[Oceania]": [
-                "🇦🇺.Line-[AU]",
+            "Route-[Oceania]": [
+                "Line-[AU]",
             ],
-            "🌍.Route-[Europe]": [
-                "🇬🇧.Line-[UK]", "🇩🇪.Line-[DE]", "🇳🇱.Line-[NL]",
-                "🇫🇷.Line-[FR]",
+            "Route-[Europe]": [
+                "Line-[UK]", "Line-[DE]", "Line-[NL]",
+                "Line-[FR]",
             ],
         }
         for name, members in expected.items():

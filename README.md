@@ -345,6 +345,16 @@ chmod 600 /path/to/landing-jp-node.yaml
 SOCKS5 使用 `proxy.type: socks5`，必须配置 `username` 和 `password`，默认只作为直出节点；
 它会进入 Clash/Mihomo 和 Stash 输出，保留已有 TLS、SNI、证书校验和 UDP 参数。
 
+### 策略组图标
+
+策略组名称使用纯英文。业务组、Route 和 Line 的 `icon` 引用本仓库
+[icons/](icons/) 下的 PNG，Chain 和 DirectExit 不设置图标。Stash override 保留所选组的图标地址。
+客户端通过 GitHub Raw 读取 `main` 上的文件，首次加载需要网络。分叉仓库时如需自行托管，
+请同步修改 `home.yaml` 和图标测试中的地址前缀。图标来源及许可见 [图标说明](icons/README.md)。
+
+从带图标前缀的旧版迁移时，请重新生成 Stash override，检查自定义规则中的旧组名，
+并在客户端确认已保存的选择。改名可能使旧选择失效。
+
 ### 策略组筛选与故障切换
 
 `home.yaml` 是唯一维护的 Mihomo 配置，生成器会读取它的 `proxy-groups`，
@@ -359,12 +369,13 @@ SOCKS5 使用 `proxy.type: socks5`，必须配置 `username` 和 `password`，�
 - US、JP、SG、HK 提供 HomeIP Preferred Route：先走同地区 HomeIP Line，失效时回退普通 Line。
   大区 Route 使用手动 `select`，分别列出 EastAsia（JP/HK/KR/TW）、SoutheastAsia（MY/ID/IN/SG）、
   WestAsia（AE）、Americas（US）、Oceania（AU）和 Europe（UK/DE/NL/FR）的普通 Line；
-  Americas 不额外引用 HomeIP Line 或 `♾️.Route-[Final.Fallback]`。Final.Fallback 的成员以 `home.yaml` 为准。
+  Americas 不额外引用 HomeIP Line 或 `Route-[Final.Fallback]`。Final.Fallback 的成员以 `home.yaml` 为准。
 
 当前配置不含 ShowIP 或 Download 节点池。
 
-当前自动组统一使用 `http://www.gstatic.com/generate_204` 健康检查，预期 HTTP 204，
-并设置 `lazy: true` 和 `max-failed-times: 2`：
+当前 `url-test` 和 `fallback` 组省略 `url` 和 `expected-status`，使用客户端默认的健康检查设置。
+Mihomo v1.19.35 默认请求 `https://www.gstatic.com/generate_204`，不限制响应状态码。
+所有自动组均设置 `lazy: true` 和 `max-failed-times: 2`。
 
 | 组层级 | 策略 | 当前检查参数 |
 | --- | --- | --- |
