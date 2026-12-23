@@ -15,6 +15,23 @@ class ProxyGroupPolicyTests(unittest.TestCase):
         cls.config = load_yaml(generator.MIHOMO_CONFIG)
         cls.groups = {group["name"]: group for group in cls.config["proxy-groups"]}
 
+    def test_rule_provider_sources(self):
+        sources = {"yzzhaophys/mihomo-rules": 0, "MetaCubeX/meta-rules-dat": 0}
+        for name, provider in self.config["rule-providers"].items():
+            with self.subTest(provider=name):
+                self.assertEqual(provider["format"], "mrs")
+                kind = {"domain": "geosite", "ipcidr": "geoip"}[provider["behavior"]]
+                url = provider["url"]
+                for repo in sources:
+                    if url.startswith(f"https://raw.githubusercontent.com/{repo}/meta/geo/{kind}/"):
+                        sources[repo] += 1
+                        break
+                else:
+                    self.fail(f"Unexpected rule source for {name}")
+                self.assertTrue(url.endswith(".mrs"))
+        self.assertEqual(sources["yzzhaophys/mihomo-rules"], 208)
+        self.assertEqual(sources["MetaCubeX/meta-rules-dat"], 71)
+
     def test_group_icons_are_in_repository(self):
         prefix = "https://raw.githubusercontent.com/yzzhaophys/clash-config-public/main/icons/"
         for name, group in self.groups.items():

@@ -356,29 +356,29 @@ rule-anchor:
 rule-providers:
 
   # ── 只用于嗅探豁免，不参与分流 ──
-  R-sniffer-skip-ip:      {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/sniffer-skip-ip.mrs"}               # 不嗅探 IP
-  R-sniffer-skip-misc:    {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/sniffer-skip-misc.mrs"}           # 不嗅探杂项（米家云）
+  R-sniffer-skip-ip:      {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/sniffer-skip-ip.mrs"}            # 不嗅探 IP
+  R-sniffer-skip-misc:    {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/sniffer-skip-misc.mrs"}        # 不嗅探杂项（米家云）
 
   # ══════════════════════════════════════════
   # 1. 拦截（排在最前面）
   # ══════════════════════════════════════════
-  R-icloudprivaterelay:   {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/icloudprivaterelay.mrs"}          # iCloud 专用代理
-  R-reject:               {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/reject.mrs"}                      # 自定拦截域名
-  R-pcdn:                 {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/pcdn.mrs"}                        # PCDN、P2P（立刻拒绝）
-  R-reject-ip:            {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/reject.mrs"}                        # 自定拦截 IP
-  R-pcdn-ip:              {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/pcdn.mrs"}                          # PCDN、P2P 服务器 IP（立刻拒绝）
+  R-icloudprivaterelay:   {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/icloudprivaterelay.mrs"}       # iCloud 专用代理
+  R-reject:               {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/reject.mrs"}                   # 自定拦截域名
+  R-pcdn:                 {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/pcdn.mrs"}                     # PCDN、P2P（立刻拒绝）
+  R-reject-ip:            {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/reject.mrs"}                     # 自定拦截 IP
+  R-pcdn-ip:              {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/pcdn.mrs"}                       # PCDN、P2P 服务器 IP（立刻拒绝）
   # R-ads:                  {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/awavenue.mrs"}                    # 广告（AWAvenue）
-  R-ads-misc:             {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/ads-misc.mrs"}                    # 广告杂项
-  R-httpdns-cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/category-httpdns-cn.mrs"}         # 国内 HTTPDNS
-  R-win-spy:              {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/win-spy.mrs"}                     # Windows 隐私追踪
+  R-ads-misc:             {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/ads-misc.mrs"}                 # 广告杂项
+  R-httpdns-cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/category-httpdns-cn.mrs"}      # 国内 HTTPDNS
+  R-win-spy:              {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/win-spy.mrs"}                  # Windows 隐私追踪
 
   # ══════════════════════════════════════════
   # 2. 局域网和必须直连的
   # ══════════════════════════════════════════
-  R-private-ip:           {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/private.mrs"}                       # 内网 IP
-  R-private:              {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/private.mrs"}                     # 内网域名
-  R-connectivity:         {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/connectivity-check.mrs"}          # 连通性检测
-  R-ipv6-all:             {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/ipv6-all.mrs"}                      # 全部 IPv6
+  R-private-ip:           {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/private.mrs"}                    # 内网 IP
+  R-private:              {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/private.mrs"}                  # 内网域名
+  R-connectivity:         {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/connectivity-check.mrs"}       # 连通性检测
+  R-ipv6-all:             {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/ipv6-all.mrs"}                   # 全部 IPv6
 
   # ══════════════════════════════════════════
   # 3. 交易所
@@ -387,24 +387,24 @@ rule-providers:
   # ── 交易所 / 行情 ──
   R-schwab:               {<<: *domain,       url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/schwab.mrs"}                    # 嘉信理财
   R-hsbc:                 {<<: *domain,       url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/hsbc.mrs"}                      # 汇丰全球，分流时国内银行优先
-  R-bybit:                {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/bybit.mrs"}                       # Bybit
-  R-bybit-ip:             {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/bybit.mrs"}                         # Bybit IP
-  R-binance:              {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/binance.mrs"}                     # 币安
-  R-binance-ip:           {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/binance.mrs"}                       # 币安 IP
-  R-coinbase:             {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/coinbase.mrs"}                    # Coinbase
-  R-bitget:               {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/bitget.mrs"}                      # Bitget
-  R-bitget-ip:            {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/bitget.mrs"}                        # Bitget IP
-  R-huobi:                {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/huobi.mrs"}                       # HTX（火币）
-  R-htx-ip:               {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/htx.mrs"}                           # HTX IP
-  R-okx:                  {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/okx.mrs"}                         # OKX
-  R-okx-ip:               {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/okx.mrs"}                           # OKX IP
-  R-tradingview:          {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/tradingview.mrs"}                 # TradingView
-  R-bookmap:              {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/bookmap.mrs"}                     # Bookmap
-  R-bookmap-ip:           {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/bookmap.mrs"}                       # Bookmap IP
+  R-bybit:                {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/bybit.mrs"}                    # Bybit
+  R-bybit-ip:             {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/bybit.mrs"}                      # Bybit IP
+  R-binance:              {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/binance.mrs"}                  # 币安
+  R-binance-ip:           {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/binance.mrs"}                    # 币安 IP
+  R-coinbase:             {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/coinbase.mrs"}                 # Coinbase
+  R-bitget:               {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/bitget.mrs"}                   # Bitget
+  R-bitget-ip:            {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/bitget.mrs"}                     # Bitget IP
+  R-huobi:                {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/huobi.mrs"}                    # HTX（火币）
+  R-htx-ip:               {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/htx.mrs"}                        # HTX IP
+  R-okx:                  {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/okx.mrs"}                      # OKX
+  R-okx-ip:               {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/okx.mrs"}                        # OKX IP
+  R-tradingview:          {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/tradingview.mrs"}              # TradingView
+  R-bookmap:              {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/bookmap.mrs"}                  # Bookmap
+  R-bookmap-ip:           {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/bookmap.mrs"}                    # Bookmap IP
 
   # ── Crypto ──
-  R-crypto:               {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/category-cryptocurrency.mrs"}     # 加密货币杂项
-  R-crypto-ip:            {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/category-cryptocurrency.mrs"} # 加密货币杂项 IP
+  R-crypto:               {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/category-cryptocurrency.mrs"}  # 加密货币杂项
+  R-crypto-ip:            {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/category-cryptocurrency.mrs"} # 加密货币杂项 IP
 
   # ══════════════════════════════════════════
   # 4. 海外商家
@@ -412,304 +412,304 @@ rule-providers:
   # ══════════════════════════════════════════
 
   # ── Anthropic ──
-  R-anthropic:            {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/anthropic.mrs"}                   # Anthropic / Claude
-  R-anthropic-ip:         {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/anthropic.mrs"}                     # Anthropic IP
+  R-anthropic:            {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/anthropic.mrs"}                # Anthropic / Claude
+  R-anthropic-ip:         {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/anthropic.mrs"}                  # Anthropic IP
 
   # ── OpenAI ──
-  R-openai:               {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/openai.mrs"}                      # OpenAI / ChatGPT
-  R-openai-ip:            {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/openai.mrs"}                     # OpenAI IP
+  R-openai:               {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/openai.mrs"}                   # OpenAI / ChatGPT
+  R-openai-ip:            {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/openai.mrs"}                  # OpenAI IP
 
   # ── AI ──
-  R-perplexity:           {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/perplexity.mrs"}                  # Perplexity
-  R-groq:                 {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/groq.mrs"}                        # Groq
-  R-cerebras:             {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/cerebras.mrs"}                    # Cerebras
-  R-huggingface:          {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/huggingface.mrs"}                 # Hugging Face
-  R-cursor:               {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/cursor.mrs"}                      # Cursor
-  R-elevenlabs:           {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/elevenlabs.mrs"}                  # ElevenLabs
-  R-comfy:                {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/comfy.mrs"}                       # ComfyUI
-  R-windsurf:             {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/windsurf.mrs"}                    # Windsurf
-  R-poe:                  {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/poe.mrs"}                         # Poe
-  R-manus:                {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/manus.mrs"}                       # Manus
-  R-jetbrains-ai:         {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/jetbrains-ai.mrs"}                # JetBrains AI
-  R-youmind:              {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/youmind.mrs"}                     # YouMind
-  R-ai:                   {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/category-ai-chat-!cn.mrs"}        # AI 杂项
+  R-perplexity:           {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/perplexity.mrs"}               # Perplexity
+  R-groq:                 {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/groq.mrs"}                     # Groq
+  R-cerebras:             {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/cerebras.mrs"}                 # Cerebras
+  R-huggingface:          {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/huggingface.mrs"}              # Hugging Face
+  R-cursor:               {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/cursor.mrs"}                   # Cursor
+  R-elevenlabs:           {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/elevenlabs.mrs"}               # ElevenLabs
+  R-comfy:                {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/comfy.mrs"}                    # ComfyUI
+  R-windsurf:             {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/windsurf.mrs"}                 # Windsurf
+  R-poe:                  {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/poe.mrs"}                      # Poe
+  R-manus:                {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/manus.mrs"}                    # Manus
+  R-jetbrains-ai:         {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/jetbrains-ai.mrs"}             # JetBrains AI
+  R-youmind:              {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/youmind.mrs"}                  # YouMind
+  R-ai:                   {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/category-ai-chat-!cn.mrs"}     # AI 杂项
 
   # ── GitHub ──
-  R-github:               {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/github.mrs"}                      # GitHub（含 Copilot、npm）
-  R-github-ip:            {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/github.mrs"}                     # GitHub IP（git SSH）
-  R-github1s:             {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/github1s.mrs"}                    # github1s
-  R-python:               {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/python.mrs"}                      # Python / PyPI 包仓库
-  R-dev:                  {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/category-dev.mrs"}                # 开发者网站（合集）
-  R-vercel:               {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/vercel.mrs"}                      # Vercel
-  R-vscode:               {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/vscode.mrs"}                      # VSCode
+  R-github:               {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/github.mrs"}                   # GitHub（含 Copilot、npm）
+  R-github-ip:            {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/github.mrs"}                  # GitHub IP（git SSH）
+  R-github1s:             {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/github1s.mrs"}                 # github1s
+  R-python:               {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/python.mrs"}                   # Python / PyPI 包仓库
+  R-dev:                  {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/category-dev.mrs"}             # 开发者网站（合集）
+  R-vercel:               {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/vercel.mrs"}                   # Vercel
+  R-vscode:               {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/vscode.mrs"}                   # VSCode
 
   # ── Discord ──
-  R-discord:              {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/discord.mrs"}                     # Discord
-  R-discord-ip:           {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/discord.mrs"}                       # Discord IP
+  R-discord:              {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/discord.mrs"}                  # Discord
+  R-discord-ip:           {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/discord.mrs"}                    # Discord IP
 
   # ── Telegram ──
-  R-telegram:             {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/telegram.mrs"}                    # Telegram
-  R-telegram-ip:          {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/telegram.mrs"}                      # Telegram IP
+  R-telegram:             {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/telegram.mrs"}                 # Telegram
+  R-telegram-ip:          {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/telegram.mrs"}                   # Telegram IP
 
   # ── Social ──
-  R-reddit:               {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/reddit.mrs"}                      # Reddit
-  R-imgur:                {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/imgur.mrs"}                       # Imgur 图床
-  R-tumblr:               {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/tumblr.mrs"}                      # Tumblr
-  R-line:                 {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/line.mrs"}                        # LINE
-  R-truthsocial:          {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/truthsocial.mrs"}                 # Truth Social
+  R-reddit:               {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/reddit.mrs"}                   # Reddit
+  R-imgur:                {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/imgur.mrs"}                    # Imgur 图床
+  R-tumblr:               {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/tumblr.mrs"}                   # Tumblr
+  R-line:                 {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/line.mrs"}                     # LINE
+  R-truthsocial:          {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/truthsocial.mrs"}              # Truth Social
 
   # ── Meta ──
-  R-meta:                 {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/meta.mrs"}                        # Meta 全家
-  R-meta-ip:              {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/facebook.mrs"}                   # Meta IP
+  R-meta:                 {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/meta.mrs"}                     # Meta 全家
+  R-meta-ip:              {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/facebook.mrs"}                # Meta IP
 
   # ── 马斯克系 ──
-  R-x:                    {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/x.mrs"}                           # X（含 Grok）
-  R-twitter-ip:           {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/twitter.mrs"}                       # 推特 IP
-  R-spacex:               {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/spacex.mrs"}                      # SpaceX / 星链
-  R-neuralink:            {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/neuralink.mrs"}                   # Neuralink
-  R-theboringcompany:     {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/theboringcompany.mrs"}            # 无聊公司
-  R-tesla@!cn:            {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/tesla@!cn.mrs"}                   # 特斯拉国外
-  R-tesla@cn:             {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/tesla@cn.mrs"}                    # 特斯拉中国
+  R-x:                    {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/x.mrs"}                        # X（含 Grok）
+  R-twitter-ip:           {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/twitter.mrs"}                    # 推特 IP
+  R-spacex:               {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/spacex.mrs"}                   # SpaceX / 星链
+  R-neuralink:            {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/neuralink.mrs"}                # Neuralink
+  R-theboringcompany:     {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/theboringcompany.mrs"}         # 无聊公司
+  R-tesla@!cn:            {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/tesla@!cn.mrs"}                # 特斯拉国外
+  R-tesla@cn:             {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/tesla@cn.mrs"}                 # 特斯拉中国
 
   # ── 字节跳动 ──
-  R-bytedance@!cn:        {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/bytedance@!cn.mrs"}               # 字节国外（TikTok 等）
-  R-bytedance@cn:         {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/bytedance@cn.mrs"}                # 字节国内（抖音、飞书等）
+  R-bytedance@!cn:        {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/bytedance@!cn.mrs"}            # 字节国外（TikTok 等）
+  R-bytedance@cn:         {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/bytedance@cn.mrs"}             # 字节国内（抖音、飞书等）
 
   # ── Netflix ──
-  R-netflix:              {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/netflix.mrs"}                     # Netflix
-  R-netflix-ip:           {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/netflix.mrs"}                       # Netflix IP
+  R-netflix:              {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/netflix.mrs"}                  # Netflix
+  R-netflix-ip:           {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/netflix.mrs"}                    # Netflix IP
 
   # ── Media ──
-  R-disney@!cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/disney@!cn.mrs"}                  # Disney+（含 Hulu、ESPN）
-  R-primevideo:           {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/primevideo.mrs"}                  # Prime Video
-  R-twitch:               {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/twitch.mrs"}                      # Twitch
-  R-dazn:                 {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/dazn.mrs"}                        # DAZN
-  R-hbo:                  {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/hbo.mrs"}                         # HBO
-  R-vimeo:                {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/vimeo.mrs"}                       # Vimeo
-  R-rumble:               {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/rumble.mrs"}                      # Rumble
-  R-plex:                 {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/plex.mrs"}                        # Plex
-  R-disney@cn:            {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/disney@cn.mrs"}                   # 上海迪士尼
+  R-disney@!cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/disney@!cn.mrs"}               # Disney+（含 Hulu、ESPN）
+  R-primevideo:           {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/primevideo.mrs"}               # Prime Video
+  R-twitch:               {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/twitch.mrs"}                   # Twitch
+  R-dazn:                 {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/dazn.mrs"}                     # DAZN
+  R-hbo:                  {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/hbo.mrs"}                      # HBO
+  R-vimeo:                {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/vimeo.mrs"}                    # Vimeo
+  R-rumble:               {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/rumble.mrs"}                   # Rumble
+  R-plex:                 {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/plex.mrs"}                     # Plex
+  R-disney@cn:            {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/disney@cn.mrs"}                # 上海迪士尼
 
   # ── Emby ──
-  R-emby:                 {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/emby.mrs"}                        # Emby 服
+  R-emby:                 {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/emby.mrs"}                     # Emby 服
 
   # ── Spotify ──
-  R-spotify:              {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/spotify.mrs"}                     # Spotify
+  R-spotify:              {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/spotify.mrs"}                  # Spotify
 
   # ── Steam ──
-  R-steam@!cn:            {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/steam@!cn.mrs"}                   # Steam 国外
-  R-steamunlocked:        {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/steamunlocked.mrs"}               # SteamUnlocked
-  R-steaminventory:       {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/steaminventoryhelper.mrs"}        # Steam 库存助手
-  R-steam@cn:             {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/steam@cn.mrs"}                    # Steam 国内 CDN
+  R-steam@!cn:            {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/steam@!cn.mrs"}                # Steam 国外
+  R-steamunlocked:        {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/steamunlocked.mrs"}            # SteamUnlocked
+  R-steaminventory:       {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/steaminventoryhelper.mrs"}     # Steam 库存助手
+  R-steam@cn:             {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/steam@cn.mrs"}                 # Steam 国内 CDN
 
   # ── Epic ──
-  R-epicgames:            {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/epicgames.mrs"}                   # Epic
+  R-epicgames:            {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/epicgames.mrs"}                # Epic
 
   # ── TapTap ──
-  R-taptap@!cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/taptap@!cn.mrs"}                  # TapTap 国际版
-  R-taptap@cn:            {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/taptap@cn.mrs"}                   # TapTap 国内版
+  R-taptap@!cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/taptap@!cn.mrs"}               # TapTap 国际版
+  R-taptap@cn:            {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/taptap@cn.mrs"}                # TapTap 国内版
 
   # ── Bilibili ──
-  R-bilibili@!cn:         {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/bilibili@!cn.mrs"}                # B 站海外
-  R-biliintl:             {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/biliintl.mrs"}                    # B 站国际版
-  R-bilibili@cn:          {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/bilibili@cn.mrs"}                 # B 站国内
-  R-bilibili-ip:          {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/bilibili.mrs"}                      # B 站 IP
+  R-bilibili@!cn:         {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/bilibili@!cn.mrs"}             # B 站海外
+  R-biliintl:             {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/biliintl.mrs"}                 # B 站国际版
+  R-bilibili@cn:          {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/bilibili@cn.mrs"}              # B 站国内
+  R-bilibili-ip:          {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/bilibili.mrs"}                   # B 站 IP
 
   # ── Speedtest ──
-  R-speedtest:            {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/ookla-speedtest.mrs"}             # Speedtest
+  R-speedtest:            {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/ookla-speedtest.mrs"}          # Speedtest
 
   # ── IPtest ──
-  R-iptest@!cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/category-ip-geo-detect@!cn.mrs"}  # IP 检测站
+  R-iptest@!cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/category-ip-geo-detect@!cn.mrs"} # IP 检测站
 
   # ── NodeSeek ──
-  R-nodeseek:             {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/nodeseek.mrs"}                    # NodeSeek
-  R-nodeseek-ip:          {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/nodeseek.mrs"}                      # NodeSeek IP
+  R-nodeseek:             {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/nodeseek.mrs"}                 # NodeSeek
+  R-nodeseek-ip:          {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/nodeseek.mrs"}                   # NodeSeek IP
 
   # ── VPS ──
-  R-vps:                  {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/vps.mrs"}                         # VPS 相关
+  R-vps:                  {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/vps.mrs"}                      # VPS 相关
 
   # ── 论坛 ──
-  R-forum:                {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/forum.mrs"}                       # 论坛
+  R-forum:                {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/forum.mrs"}                    # 论坛
 
   # ── 机场 ──
-  R-airport:              {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/airport.mrs"}                     # 机场
-  R-oracle:               {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/oracle.mrs"}                      # 甲骨文
-  R-mozilla:              {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/mozilla.mrs"}                     # Mozilla（Firefox）
+  R-airport:              {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/airport.mrs"}                  # 机场
+  R-oracle:               {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/oracle.mrs"}                   # 甲骨文
+  R-mozilla:              {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/mozilla.mrs"}                  # Mozilla（Firefox）
 
   # ── 代理杂项 ──
-  R-proxy-misc:           {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/proxy-misc.mrs"}                  # 代理杂项
-  R-proxy-misc-ip:        {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/proxy-misc.mrs"}                    # 代理杂项 IP
+  R-proxy-misc:           {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/proxy-misc.mrs"}               # 代理杂项
+  R-proxy-misc-ip:        {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/proxy-misc.mrs"}                 # 代理杂项 IP
 
   # ── YouTube ──
-  R-youtube:              {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/youtube.mrs"}                     # YouTube
+  R-youtube:              {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/youtube.mrs"}                  # YouTube
 
   # ── Google ──
-  R-google:               {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/google.mrs"}                      # Google 全家
-  R-google-ip:            {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/google.mrs"}                        # Google IP
-  R-amp:                  {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/amp.mrs"}                         # Google AMP
+  R-google:               {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/google.mrs"}                   # Google 全家
+  R-google-ip:            {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/google.mrs"}                     # Google IP
+  R-amp:                  {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/amp.mrs"}                      # Google AMP
 
   # ── Microsoft ──
-  R-microsoft:            {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/microsoft.mrs"}                   # 微软全家
-  R-linkedin@!cn:         {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/linkedin@!cn.mrs"}                # 领英
-  R-linkedin@cn:          {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/linkedin@cn.mrs"}                 # 领英国内
+  R-microsoft:            {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/microsoft.mrs"}                # 微软全家
+  R-linkedin@!cn:         {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/linkedin@!cn.mrs"}             # 领英
+  R-linkedin@cn:          {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/linkedin@cn.mrs"}              # 领英国内
 
   # ── Apple ──
-  R-apple:                {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/apple.mrs"}                       # 苹果全家
-  R-appleakamai:          {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/appleakamai.mrs"}                 # 苹果 Akamai 地址
-  R-apple-ip:             {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/apple.mrs"}                         # 苹果 IP
+  R-apple:                {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/apple.mrs"}                    # 苹果全家
+  R-appleakamai:          {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/appleakamai.mrs"}              # 苹果 Akamai 地址
+  R-apple-ip:             {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/apple.mrs"}                      # 苹果 IP
 
   # ── Android ──
-  R-android:              {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/android.mrs"}                     # Android
-  R-fdroid:               {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/f-droid.mrs"}                     # F-Droid
-  R-apkpure:              {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/apkpure.mrs"}                     # APKPure
-  R-apkmirror:            {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/apkmirror.mrs"}                   # APKMirror
-  R-apkcombo:             {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/apkcombo.mrs"}                    # APKCombo
+  R-android:              {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/android.mrs"}                  # Android
+  R-fdroid:               {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/f-droid.mrs"}                  # F-Droid
+  R-apkpure:              {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/apkpure.mrs"}                  # APKPure
+  R-apkmirror:            {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/apkmirror.mrs"}                # APKMirror
+  R-apkcombo:             {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/apkcombo.mrs"}                 # APKCombo
 
   # ── Adobe ──
-  R-adobe@!cn:            {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/adobe@!cn.mrs"}                   # Adobe
-  R-adobe@cn:             {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/adobe@cn.mrs"}                    # Adobe 国内
+  R-adobe@!cn:            {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/adobe@!cn.mrs"}                # Adobe
+  R-adobe@cn:             {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/adobe@cn.mrs"}                 # Adobe 国内
 
   # ══════════════════════════════════════════
   # 5. 国内商家（全部走 CN 直连）
   # ══════════════════════════════════════════
 
   # ── 腾讯 ──
-  R-tencent@!cn:          {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/tencent@!cn.mrs"}                 # 腾讯海外
-  R-wechat:               {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/wechat.mrs"}                      # 微信
-  R-wechat-ip:            {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/wechat.mrs"}                        # 微信 IP
-  R-tencent@cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/tencent@cn.mrs"}                  # 腾讯国内
+  R-tencent@!cn:          {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/tencent@!cn.mrs"}              # 腾讯海外
+  R-wechat:               {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/wechat.mrs"}                   # 微信
+  R-wechat-ip:            {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/wechat.mrs"}                     # 微信 IP
+  R-tencent@cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/tencent@cn.mrs"}               # 腾讯国内
 
   # ── 阿里 ──
-  R-alibaba@!cn:          {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/alibaba@!cn.mrs"}                 # 阿里海外
-  R-alibaba@cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/alibaba@cn.mrs"}                  # 阿里国内
+  R-alibaba@!cn:          {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/alibaba@!cn.mrs"}              # 阿里海外
+  R-alibaba@cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/alibaba@cn.mrs"}               # 阿里国内
 
   # ── 百度 ──
-  R-baidu:                {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/baidu.mrs"}                       # 百度
+  R-baidu:                {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/baidu.mrs"}                    # 百度
 
   # ── 华为 ──
-  R-huawei@!cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/huawei@!cn.mrs"}                  # 华为海外
-  R-huawei@cn:            {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/huawei@cn.mrs"}                   # 华为国内
-  R-honor:                {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/honor.mrs"}                       # 荣耀
+  R-huawei@!cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/huawei@!cn.mrs"}               # 华为海外
+  R-huawei@cn:            {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/huawei@cn.mrs"}                # 华为国内
+  R-honor:                {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/honor.mrs"}                    # 荣耀
 
   # ── 小米 ──
-  R-xiaomi@!cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/xiaomi@!cn.mrs"}                  # 小米海外
-  R-xiaomi@cn:            {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/xiaomi@cn.mrs"}                   # 小米国内
+  R-xiaomi@!cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/xiaomi@!cn.mrs"}               # 小米海外
+  R-xiaomi@cn:            {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/xiaomi@cn.mrs"}                # 小米国内
 
   # ── 京东 ──
-  R-jd@!cn:               {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/jd@!cn.mrs"}                      # 京东海外
-  R-jd@cn:                {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/jd@cn.mrs"}                       # 京东国内
-  R-jingdongcloud-ip:     {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/jingdongcloud.mrs"}                 # 京东云 IP
+  R-jd@!cn:               {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/jd@!cn.mrs"}                   # 京东海外
+  R-jd@cn:                {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/jd@cn.mrs"}                    # 京东国内
+  R-jingdongcloud-ip:     {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/jingdongcloud.mrs"}              # 京东云 IP
 
   # ── 美团 ──
-  R-meituan:              {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/meituan.mrs"}                     # 美团
+  R-meituan:              {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/meituan.mrs"}                  # 美团
 
   # ── 网易 ──
-  R-netease@!cn:          {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/netease@!cn.mrs"}                 # 网易海外
-  R-netease@cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/netease@cn.mrs"}                  # 网易国内
+  R-netease@!cn:          {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/netease@!cn.mrs"}              # 网易海外
+  R-netease@cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/netease@cn.mrs"}               # 网易国内
 
   # ── 小红书 ──
-  R-xiaohongshu@!cn:      {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/xiaohongshu@!cn.mrs"}             # 小红书海外
-  R-xiaohongshu@cn:       {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/xiaohongshu@cn.mrs"}              # 小红书
+  R-xiaohongshu@!cn:      {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/xiaohongshu@!cn.mrs"}          # 小红书海外
+  R-xiaohongshu@cn:       {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/xiaohongshu@cn.mrs"}           # 小红书
 
   # ── 快手 ──
-  R-kuaishou:             {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/kuaishou.mrs"}                    # 快手
+  R-kuaishou:             {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/kuaishou.mrs"}                 # 快手
 
   # ── 三大运营商 ──
-  R-chinamobile@!cn:      {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/chinamobile@!cn.mrs"}             # 中国移动海外
-  R-chinaunicom@!cn:      {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/chinaunicom@!cn.mrs"}             # 中国联通海外
-  R-chinatelecom@!cn:     {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/chinatelecom@!cn.mrs"}            # 中国电信海外
-  R-chinamobile@cn:       {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/chinamobile@cn.mrs"}              # 中国移动
-  R-chinaunicom@cn:       {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/chinaunicom@cn.mrs"}              # 中国联通
-  R-chinatelecom@cn:      {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/chinatelecom@cn.mrs"}             # 中国电信
+  R-chinamobile@!cn:      {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/chinamobile@!cn.mrs"}          # 中国移动海外
+  R-chinaunicom@!cn:      {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/chinaunicom@!cn.mrs"}          # 中国联通海外
+  R-chinatelecom@!cn:     {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/chinatelecom@!cn.mrs"}         # 中国电信海外
+  R-chinamobile@cn:       {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/chinamobile@cn.mrs"}           # 中国移动
+  R-chinaunicom@cn:       {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/chinaunicom@cn.mrs"}           # 中国联通
+  R-chinatelecom@cn:      {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/chinatelecom@cn.mrs"}          # 中国电信
 
   # ── 其他国内商家 ──
-  R-xunlei:               {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/xunlei.mrs"}                      # 迅雷
-  R-meitu:                {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/meitu.mrs"}                       # 美图
-  R-zhihu:                {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/zhihu.mrs"}                       # 知乎
-  R-pinduoduo:            {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/pinduoduo.mrs"}                   # 拼多多
-  R-deepseek:             {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/deepseek.mrs"}                    # DeepSeek
-  R-ai-cn:                {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/category-ai-cn.mrs"}              # 国内 AI
-  R-yy:                   {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/yy.mrs"}                          # YY 语音
-  R-smzdm:                {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/smzdm.mrs"}                       # 什么值得买
-  R-tendcloud:            {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/tendcloud.mrs"}                   # TalkingData
-  R-nvidia@cn:            {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/nvidia@cn.mrs"}                   # 英伟达国内
-  R-intel@cn:             {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/intel@cn.mrs"}                    # 英特尔国内
-  R-amd@cn:               {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/amd@cn.mrs"}                    # AMD 国内
-  R-synology@cn:          {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/synology@cn.mrs"}                 # 群晖国内
-  R-wasu:                 {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/wasu.mrs"}                        # 华数
-  R-ishumei:              {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/ishumei.mrs"}                     # 数美风控
-  R-geetest:              {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/geetest.mrs"}                     # 极验验证码
+  R-xunlei:               {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/xunlei.mrs"}                   # 迅雷
+  R-meitu:                {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/meitu.mrs"}                    # 美图
+  R-zhihu:                {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/zhihu.mrs"}                    # 知乎
+  R-pinduoduo:            {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/pinduoduo.mrs"}                # 拼多多
+  R-deepseek:             {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/deepseek.mrs"}                 # DeepSeek
+  R-ai-cn:                {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/category-ai-cn.mrs"}           # 国内 AI
+  R-yy:                   {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/yy.mrs"}                       # YY 语音
+  R-smzdm:                {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/smzdm.mrs"}                    # 什么值得买
+  R-tendcloud:            {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/tendcloud.mrs"}                # TalkingData
+  R-nvidia@cn:            {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/nvidia@cn.mrs"}                # 英伟达国内
+  R-intel@cn:             {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/intel@cn.mrs"}                 # 英特尔国内
+  R-amd@cn:               {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/amd@cn.mrs"}                 # AMD 国内
+  R-synology@cn:          {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/synology@cn.mrs"}              # 群晖国内
+  R-wasu:                 {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/wasu.mrs"}                     # 华数
+  R-ishumei:              {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/ishumei.mrs"}                  # 数美风控
+  R-geetest:              {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/geetest.mrs"}                  # 极验验证码
 
   # ══════════════════════════════════════════
   # 6. 通用服务
   # ══════════════════════════════════════════
 
   # ── 推送 ──
-  R-jiguang@!cn:          {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/jiguang@!cn.mrs"}                 # 极光海外
-  R-getui:                {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/getui.mrs"}                       # 个推
-  R-jiguang:              {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/jiguang.mrs"}                     # 极光推送
+  R-jiguang@!cn:          {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/jiguang@!cn.mrs"}              # 极光海外
+  R-getui:                {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/getui.mrs"}                    # 个推
+  R-jiguang:              {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/jiguang.mrs"}                  # 极光推送
 
   # ── 证书 ──
-  R-cas@!cn:              {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/category-cas@!cn.mrs"}            # 证书机构国外
-  R-cas@cn:               {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/category-cas@cn.mrs"}             # 证书机构国内
+  R-cas@!cn:              {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/category-cas@!cn.mrs"}         # 证书机构国外
+  R-cas@cn:               {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/category-cas@cn.mrs"}          # 证书机构国内
 
   # ── STUN ──
-  R-stun:                 {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/category-stun.mrs"}               # 国外 STUN
-  R-stun@cn:              {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/stun@cn.mrs"}                     # 国内 STUN
+  R-stun:                 {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/category-stun.mrs"}            # 国外 STUN
+  R-stun@cn:              {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/stun@cn.mrs"}                  # 国内 STUN
 
   # ── 国内分类 ──
-  R-ntp@cn:               {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/category-ntp@cn.mrs"}             # 国内 NTP
-  R-ntp@!cn:              {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/category-ntp@!cn.mrs"}            # 国外 NTP
-  R-cdn-cn:               {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/category-cdn-cn.mrs"}             # 国内 CDN
-  R-dev-cn:               {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/category-dev-cn.mrs"}             # 国内开发者网站
-  R-bank-cn:              {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/category-bank-cn.mrs"}            # 国内银行
-  R-securities-cn:        {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/category-securities-cn.mrs"}      # 国内证券
-  R-finance-cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/category-finance@cn.mrs"}         # 国内金融
-  R-netdisk-cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/category-netdisk-cn.mrs"}         # 国内网盘
-  R-games-cn:             {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/category-games-cn.mrs"}           # 国内游戏
+  R-ntp@cn:               {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/category-ntp@cn.mrs"}          # 国内 NTP
+  R-ntp@!cn:              {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/category-ntp@!cn.mrs"}         # 国外 NTP
+  R-cdn-cn:               {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/category-cdn-cn.mrs"}          # 国内 CDN
+  R-dev-cn:               {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/category-dev-cn.mrs"}          # 国内开发者网站
+  R-bank-cn:              {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/category-bank-cn.mrs"}         # 国内银行
+  R-securities-cn:        {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/category-securities-cn.mrs"}   # 国内证券
+  R-finance-cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/category-finance@cn.mrs"}      # 国内金融
+  R-netdisk-cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/category-netdisk-cn.mrs"}      # 国内网盘
+  R-games-cn:             {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/category-games-cn.mrs"}        # 国内游戏
 
   # ── 国内杂项 ──
-  R-cn-misc:              {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/cn-misc.mrs"}                     # 国内杂项
-  R-jushuitan:            {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/jushuitan.mrs"}                   # 聚水潭 ERP
-  R-cn-misc-ip:           {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/cn-misc.mrs"}                       # 国内杂项 IP
-  R-cn-misc-realip:       {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/cn-misc-realip.mrs"}              # 国内真实 IP 杂项
-  R-saas@cn:              {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/saas@cn.mrs"}                     # 国内第三方服务
+  R-cn-misc:              {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/cn-misc.mrs"}                  # 国内杂项
+  R-jushuitan:            {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/jushuitan.mrs"}                # 聚水潭 ERP
+  R-cn-misc-ip:           {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/cn-misc.mrs"}                    # 国内杂项 IP
+  R-cn-misc-realip:       {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/cn-misc-realip.mrs"}           # 国内真实 IP 杂项
+  R-saas@cn:              {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/saas@cn.mrs"}                  # 国内第三方服务
 
   # ── PayPal ──
-  R-paypal@!cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/paypal@!cn.mrs"}                  # PayPal
-  R-paypal@cn:            {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/paypal@cn.mrs"}                   # 贝宝中国
+  R-paypal@!cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/paypal@!cn.mrs"}               # PayPal
+  R-paypal@cn:            {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/paypal@cn.mrs"}                # 贝宝中国
 
   # ── Wise ──
-  R-wise:                 {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/wise.mrs"}                        # Wise
+  R-wise:                 {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/wise.mrs"}                     # Wise
 
   # ── Cloudflare ──
-  R-cloudflare@!cn:       {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/cloudflare@!cn.mrs"}              # Cloudflare
-  R-cloudflare-ip:        {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/cloudflare.mrs"}                    # Cloudflare IP
-  R-cloudflare@cn:        {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/cloudflare@cn.mrs"}               # Cloudflare 中国
+  R-cloudflare@!cn:       {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/cloudflare@!cn.mrs"}           # Cloudflare
+  R-cloudflare-ip:        {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/cloudflare.mrs"}                 # Cloudflare IP
+  R-cloudflare@cn:        {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/cloudflare@cn.mrs"}            # Cloudflare 中国
 
   # ── Amazon ──
-  R-amazon@!cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/amazon@!cn.mrs"}                  # 亚马逊海外
-  R-amazon-ip:            {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/amazon.mrs"}                        # 亚马逊 IP
-  R-amazon@cn:            {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/amazon@cn.mrs"}                   # 亚马逊中国
+  R-amazon@!cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/amazon@!cn.mrs"}               # 亚马逊海外
+  R-amazon-ip:            {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/amazon.mrs"}                     # 亚马逊 IP
+  R-amazon@cn:            {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/amazon@cn.mrs"}                # 亚马逊中国
 
   # ── Akamai ──
-  R-akamai@!cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/akamai@!cn.mrs"}                  # Akamai
-  R-akamai@cn:            {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/akamai@cn.mrs"}                   # Akamai 国内
+  R-akamai@!cn:           {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/akamai@!cn.mrs"}               # Akamai
+  R-akamai@cn:            {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/akamai@cn.mrs"}                # Akamai 国内
 
   # ── Pay ──
-  R-pay:                  {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/pay.mrs"}                         # 支付 / 风控 / 人机验证
+  R-pay:                  {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/pay.mrs"}                      # 支付 / 风控 / 人机验证
 
   # ── SaaS ──
-  R-notion:               {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/notion.mrs"}                      # Notion
-  R-saas@!cn:             {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/saas@!cn.mrs"}                    # 海外第三方服务
+  R-notion:               {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/notion.mrs"}                   # Notion
+  R-saas@!cn:             {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/saas@!cn.mrs"}                 # 海外第三方服务
 
   # ══════════════════════════════════════════
   # 7. 兜底
   # ══════════════════════════════════════════
-  geolocation-!cn:        {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/geolocation-!cn.mrs"}             # 国外网站兜底
-  geosite-cn:             {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/cn.mrs"}                          # 国内网站兜底
-  geolocation-cn:         {<<: *domain,       url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geosite/geolocation-cn.mrs"}              # 国内网站补充
-  geoip-cn:               {<<: *ip,           url: "https://raw.githubusercontent.com/uhovohu/mihomo-rules/meta/geo/geoip/cn.mrs"}                            # 国内 IP 兜底
+  geolocation-!cn:        {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/geolocation-!cn.mrs"}          # 国外网站兜底
+  geosite-cn:             {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/cn.mrs"}                       # 国内网站兜底
+  geolocation-cn:         {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/geolocation-cn.mrs"}           # 国内网站补充
+  geoip-cn:               {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/cn.mrs"}                         # 国内 IP 兜底
 
   # ══════════════════════════════════════════
   # R18
