@@ -19,6 +19,12 @@ class ProxyGroupPolicyTests(unittest.TestCase):
     def test_rule_provider_sources(self):
         self.assertEqual(len(list(providers(self.config))), len(self.config["rule-providers"]))
 
+    def test_ssh_direct_rule_precedes_blocking_rules(self):
+        self.assertEqual(
+            self.config["rules"][0],
+            "AND,((DOMAIN-SUFFIX,yzznode.com),(DST-PORT,22)),DIRECT",
+        )
+
     def test_reject_broken_rule_sources(self):
         for bad in ("RULE-SET,missing,DIRECT", "rule-set:missing"):
             with self.assertRaises(ValueError):
@@ -81,29 +87,26 @@ class ProxyGroupPolicyTests(unittest.TestCase):
                 self.assertIn(group["type"], {"url-test", "fallback"})
                 self.assertIs(group["lazy"], True)
                 self.assertEqual(group["max-failed-times"], 2)
-                self.assertNotIn("url", group)
-                self.assertNotIn("expected-status", group)
+                self.assertEqual(group["url"], "https://www.gstatic.com/generate_204")
+                self.assertEqual(group["expected-status"], 204)
+                self.assertEqual(group["timeout"], 3000)
                 name = group["name"]
-                is_homeip = ".HomeIP]" in name
+                is_homeip = ".HomeIP" in name
                 if "Line-[" in name:
                     self.assertEqual(group["type"], "fallback")
-                    self.assertEqual(group["interval"], 90)
-                    self.assertEqual(group["timeout"], 5000)
+                    self.assertEqual(group["interval"], 30 if is_homeip else 60)
                     self.assertNotIn("tolerance", group)
                 elif "Chain-[" in name:
                     self.assertEqual(group["type"], "url-test")
-                    self.assertEqual(group["interval"], 600 if is_homeip else 300)
-                    self.assertEqual(group["timeout"], 3000)
+                    self.assertEqual(group["interval"], 60 if is_homeip else 120)
                     self.assertEqual(group["tolerance"], 150 if is_homeip else 100)
                 elif "DirectExit-[" in name:
                     self.assertEqual(group["type"], "url-test")
-                    self.assertEqual(group["interval"], 600 if is_homeip else 300)
-                    self.assertEqual(group["timeout"], 3000)
+                    self.assertEqual(group["interval"], 120 if is_homeip else 180)
                     self.assertEqual(group["tolerance"], 100)
                 else:
                     self.assertEqual(group["type"], "fallback")
-                    self.assertEqual(group["interval"], 90)
-                    self.assertEqual(group["timeout"], 5000)
+                    self.assertEqual(group["interval"], 30 if is_homeip else 60)
 
     def test_select_groups_do_not_schedule_health_checks(self):
         for group in self.groups.values():
@@ -155,6 +158,13 @@ class ProxyGroupPolicyTests(unittest.TestCase):
                 chain = f"Chain-[{region}]"
                 direct = f"DirectExit-[{region}]"
                 self.assertEqual(line["proxies"], [direct, chain])
+
+    def test_homeip_lines_prefer_chains(self):
+        for region in ("US", "JP", "SG", "HK"):
+            with self.subTest(region=region):
+                line = self.groups[f"Line-[{region}.HomeIP]"]
+                expected = [f"Chain-[{region}.HomeIP]", f"DirectExit-[{region}.HomeIP]"]
+                self.assertEqual(line["proxies"], expected)
 
     def test_homeip_preferred_routes_follow_configured_fallbacks(self):
         for region in ("US", "JP", "SG", "HK"):
