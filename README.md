@@ -402,16 +402,20 @@ Actions 的 `cleanup` 每周日北京时间 08:00 按最后更新时间清理已
 
 当前配置不含 ShowIP 或 Download 节点池。
 
-所有 `url-test` 和 `fallback` 组均使用 `https://www.gstatic.com/generate_204` 进行健康检查，
+Chain 和 DirectExit 节点池使用 `fallback`，默认按候选顺序选择第一个健康节点。
+要优先使用 HY2，请将 HY2 节点和以 HY2 为中转的代理链分别排在对应的 VLESS 候选之前。
+重新生成或导入后，检查客户端实际显示的成员顺序。优先级较高的候选恢复健康后可自动回切。
+
+所有 `fallback` 组均使用 `https://www.gstatic.com/generate_204` 进行健康检查，
 并设置 `expected-status: 204`，要求响应状态码为 204。
 所有自动组均设置 `lazy: true` 和 `max-failed-times: 2`。
 
 | 组层级 | 策略 | 当前检查参数 |
 | --- | --- | --- |
-| 普通 Chain 节点池 | `url-test` | 120 秒、3000 毫秒超时、100 毫秒容差 |
-| 普通 DirectExit 节点池 | `url-test` | 180 秒、3000 毫秒超时、100 毫秒容差 |
-| HomeIP Chain 节点池 | `url-test` | 60 秒、3000 毫秒超时、150 毫秒容差 |
-| HomeIP DirectExit 节点池 | `url-test` | 120 秒、3000 毫秒超时、100 毫秒容差 |
+| 普通 Chain 节点池 | `fallback` | 120 秒、3000 毫秒超时 |
+| 普通 DirectExit 节点池 | `fallback` | 180 秒、3000 毫秒超时 |
+| HomeIP Chain 节点池 | `fallback` | 60 秒、3000 毫秒超时 |
+| HomeIP DirectExit 节点池 | `fallback` | 120 秒、3000 毫秒超时 |
 | 普通地区 Line 和 Final.Fallback | `fallback` | 60 秒、3000 毫秒超时 |
 | HomeIP Line 和 HomeIP Preferred Route | `fallback` | 30 秒、3000 毫秒超时 |
 | 大区 Route | `select` | 手动选择地区线路，不执行周期健康检查 |

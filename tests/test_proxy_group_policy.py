@@ -81,10 +81,15 @@ class ProxyGroupPolicyTests(unittest.TestCase):
 
     def test_automatic_groups_have_bounded_health_checks(self):
         automatic = [group for group in self.groups.values() if group["type"] != "select"]
-        self.assertTrue(automatic)
+        self.assertEqual({group["name"] for group in automatic}, {
+            name for name in self.groups
+            if name.startswith(("Line-[", "Chain-[", "DirectExit-["))
+            or name.endswith(".HomeIP.Preferred]") or name == "Route-[Final.Fallback]"
+        })
         for group in automatic:
             with self.subTest(group=group["name"]):
-                self.assertIn(group["type"], {"url-test", "fallback"})
+                self.assertEqual(group["type"], "fallback")
+                self.assertNotIn("tolerance", group)
                 self.assertIs(group["lazy"], True)
                 self.assertEqual(group["max-failed-times"], 2)
                 self.assertEqual(group["url"], "https://www.gstatic.com/generate_204")
@@ -92,20 +97,11 @@ class ProxyGroupPolicyTests(unittest.TestCase):
                 self.assertEqual(group["timeout"], 3000)
                 name = group["name"]
                 is_homeip = ".HomeIP" in name
-                if "Line-[" in name:
-                    self.assertEqual(group["type"], "fallback")
-                    self.assertEqual(group["interval"], 30 if is_homeip else 60)
-                    self.assertNotIn("tolerance", group)
-                elif "Chain-[" in name:
-                    self.assertEqual(group["type"], "url-test")
+                if name.startswith("Chain-["):
                     self.assertEqual(group["interval"], 60 if is_homeip else 120)
-                    self.assertEqual(group["tolerance"], 150 if is_homeip else 100)
-                elif "DirectExit-[" in name:
-                    self.assertEqual(group["type"], "url-test")
+                elif name.startswith("DirectExit-["):
                     self.assertEqual(group["interval"], 120 if is_homeip else 180)
-                    self.assertEqual(group["tolerance"], 100)
                 else:
-                    self.assertEqual(group["type"], "fallback")
                     self.assertEqual(group["interval"], 30 if is_homeip else 60)
 
     def test_select_groups_do_not_schedule_health_checks(self):
