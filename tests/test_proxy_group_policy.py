@@ -36,6 +36,17 @@ class ProxyGroupPolicyTests(unittest.TestCase):
             "AND,((DOMAIN-SUFFIX,yzznode.com),(DST-PORT,22)),DIRECT",
         )
 
+    def test_domestic_ipv6_precedes_ipv6_reject_and_service_rules(self):
+        rules = self.config["rules"]
+        start = rules.index("RULE-SET,R-connectivity,DIRECT") + 1
+        self.assertLess(rules.index("RULE-SET,R-httpdns-cn,REJECT-DROP"), start)
+        self.assertEqual(rules[start:start + 2], [
+            "AND,((IP-CIDR6,::/0,no-resolve),(RULE-SET,geoip-cn,no-resolve)),DIRECT",
+            "RULE-SET,R-ipv6-all,REJECT,no-resolve",
+        ])
+        self.assertLess(start + 1, rules.index("RULE-SET,R-schwab,Crypto"))
+        self.assertLess(start + 1, rules.index("RULE-SET,geoip-cn,DIRECT,no-resolve"))
+
     def test_reject_broken_rule_sources(self):
         for bad in ("RULE-SET,missing,DIRECT", "rule-set:missing"):
             with self.assertRaises(ValueError):
