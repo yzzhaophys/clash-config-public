@@ -19,6 +19,17 @@ class ProxyGroupPolicyTests(unittest.TestCase):
     def test_rule_provider_sources(self):
         self.assertEqual(len(list(providers(self.config))), len(self.config["rule-providers"]))
 
+    def test_awavenue_uses_self_hosted_domain_rules(self):
+        provider = self.config["rule-providers"]["R-ads"]
+        self.assertEqual(provider["behavior"], "domain")
+        self.assertEqual(
+            provider["url"],
+            "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/awavenue.mrs",
+        )
+        rules = self.config["rules"]
+        self.assertLess(rules.index("RULE-SET,R-ads,REJECT-DROP"),
+                        rules.index("RULE-SET,R-ads-misc,REJECT-DROP"))
+
     def test_ssh_direct_rule_precedes_blocking_rules(self):
         self.assertEqual(
             self.config["rules"][0],
