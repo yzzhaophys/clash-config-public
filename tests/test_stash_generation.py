@@ -87,7 +87,7 @@ class StashGenerationTests(unittest.TestCase):
         self.assertEqual(groups['Route-[EastAsia]']['proxies'],
                          ['Line-[JP]'])
         self.assertNotIn('Route-[Europe]', groups)
-        self.assertEqual(groups['Route-[Final.Fallback]']['proxies'], ['Line-[JP]'])
+        self.assertEqual(groups['Route-[Final]']['proxies'], ['Line-[JP]'])
         home_groups = generator.load_mihomo_proxy_groups()
         for name in ('OpenAI', 'Line-[JP]', 'Route-[EastAsia]'):
             self.assertEqual(groups[name]['icon'], home_groups[name]['icon'])

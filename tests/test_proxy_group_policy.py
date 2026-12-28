@@ -19,6 +19,15 @@ class ProxyGroupPolicyTests(unittest.TestCase):
     def test_rule_provider_sources(self):
         self.assertEqual(len(list(providers(self.config))), len(self.config["rule-providers"]))
 
+    def test_default_dns_and_rule_updates_follow_final(self):
+        self.assertEqual(self.config["dns"]["nameserver"], ["8.8.8.8#Final&disable-qtype-65=true"])
+        for name, provider in self.config["rule-providers"].items():
+            self.assertEqual(provider.get("proxy"), "Final", name)
+        self.assertEqual(self.groups["Final"]["proxies"], ["Route-[Final]", "REJECT"])
+        route = self.groups["Route-[Final]"]
+        self.assertEqual(route["type"], "fallback")
+        self.assertEqual(route["proxies"], ["Line-[HK]", "Line-[MY]", "Line-[JP]", "Line-[IN]"])
+
     def test_awavenue_uses_self_hosted_domain_rules(self):
         provider = self.config["rule-providers"]["R-ads"]
         self.assertEqual(provider["behavior"], "domain")
@@ -39,7 +48,7 @@ class ProxyGroupPolicyTests(unittest.TestCase):
     def test_domestic_ipv6_precedes_ipv6_reject_and_service_rules(self):
         rules = self.config["rules"]
         start = rules.index("RULE-SET,R-connectivity,DIRECT") + 1
-        self.assertLess(rules.index("RULE-SET,R-httpdns-cn,REJECT-DROP"), start)
+        self.assertLess(rules.index("RULE-SET,R-httpdns-cn,REJECT"), start)
         self.assertEqual(rules[start:start + 2], [
             "AND,((IP-CIDR6,::/0,no-resolve),(RULE-SET,geoip-cn,no-resolve)),DIRECT",
             "RULE-SET,R-ipv6-all,REJECT,no-resolve",
@@ -106,7 +115,7 @@ class ProxyGroupPolicyTests(unittest.TestCase):
         self.assertEqual({group["name"] for group in automatic}, {
             name for name in self.groups
             if name.startswith(("Line-[", "Chain-[", "DirectExit-["))
-            or name.endswith(".HomeIP.Preferred]") or name == "Route-[Final.Fallback]"
+            or name.endswith(".HomeIP.Preferred]") or name == "Route-[Final]"
         })
         for group in automatic:
             with self.subTest(group=group["name"]):

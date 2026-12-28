@@ -142,7 +142,7 @@ def shadowsocks_options(inbound: dict, field: str) -> dict:
     return out
 
 
-def xray_options(inbound: dict, client: dict, field: str) -> dict:
+def xray_options(inbound: dict, client: dict, field: str, *, standard_vps: bool = False) -> dict:
     audit = {'converted': [], 'server-only': [], 'derived': []}
     audit_fields(inbound, {'protocol', 'port', 'settings', 'streamSettings'},
                  {'tag', 'listen', 'sniffing', 'allocate'}, field, audit)
@@ -253,6 +253,10 @@ def xray_options(inbound: dict, client: dict, field: str) -> dict:
             raise ValueError(f'{field}.{key} 与 security 不一致，不能静默忽略')
     if 'security' in stream:
         out['tls'] = security in {'tls', 'reality'}
+    if (standard_vps and out.get('network') == 'tcp' and security == 'tls'
+            and settings.get('decryption') == 'none' and not client.get('flow')):
+        out['udp'] = True
+        audit['derived'].append('udp: true (standard_vps Xray VLESS TCP/TLS, decryption none, no flow)')
     if security == 'tls':
         tls = mapping(stream.get('tlsSettings', {}), f'{field}.tlsSettings')
         audit_fields(tls, {'serverName', 'alpn', 'allowInsecure', 'fingerprint'},

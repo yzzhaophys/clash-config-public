@@ -362,6 +362,7 @@ SOCKS5 使用 `proxy.type: socks5`，必须配置 `username` 和 `password`，�
 `home.yaml` 从 [yzzhaophys/mihomo-rules](https://github.com/yzzhaophys/mihomo-rules) 的
 `meta/geo/` 读取 209 个 MRS 规则集，另外 71 个继续直接引用
 [MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat)。秋风广告规则（AWAvenue）使用自建仓库的 `awavenue.mrs`，命中 `R-ads` 时执行 `REJECT-DROP`。
+国内 HTTPDNS 请求命中 `R-httpdns-cn` 时执行 `REJECT`。
 
 规则仓库的 [build 工作流](https://github.com/yzzhaophys/mihomo-rules/actions/workflows/build.yml)
 计划每天北京时间 07:30 拉取上游数据并编译，成功后覆盖 `meta` 分支。
@@ -404,7 +405,11 @@ Actions 的 `cleanup` 每周日北京时间 08:00 按最后更新时间清理已
 - US、JP、SG、HK 提供 HomeIP Preferred Route：先走同地区 HomeIP Line，失效时回退普通 Line。
   大区 Route 使用手动 `select`，分别列出 EastAsia（JP/HK/KR/TW）、SoutheastAsia（MY/ID/IN/SG）、
   WestAsia（AE）、Americas（US）、Oceania（AU）和 Europe（UK/DE/NL/FR）的普通 Line；
-  Americas 不额外引用 HomeIP Line 或 `Route-[Final.Fallback]`。Final.Fallback 的成员以 `home.yaml` 为准。
+  Americas 不额外引用 HomeIP Line 或 `Route-[Final]`。该组的成员以 `home.yaml` 为准。
+
+国外默认 DNS（`8.8.8.8`）和远程规则集更新均跟随 `Final`。
+默认选择 `Route-[Final]`，按 HK → MY → JP → IN 自动切换。
+手动选择 `REJECT` 会同时阻断这两类请求。
 
 当前配置不含 ShowIP 或 Download 节点池。
 
@@ -422,7 +427,7 @@ Chain 和 DirectExit 节点池使用 `fallback`，默认按候选顺序选择第
 | 普通 DirectExit 节点池 | `fallback` | 180 秒、3000 毫秒超时 |
 | HomeIP Chain 节点池 | `fallback` | 60 秒、3000 毫秒超时 |
 | HomeIP DirectExit 节点池 | `fallback` | 120 秒、3000 毫秒超时 |
-| 普通地区 Line 和 Final.Fallback | `fallback` | 60 秒、3000 毫秒超时 |
+| 普通地区 Line 和 `Route-[Final]` | `fallback` | 60 秒、3000 毫秒超时 |
 | HomeIP Line 和 HomeIP Preferred Route | `fallback` | 30 秒、3000 毫秒超时 |
 | 大区 Route | `select` | 手动选择地区线路，不执行周期健康检查 |
 | 业务入口 | `select` | 保留手动选择，不执行周期健康检查 |
@@ -495,6 +500,12 @@ SS 节点会标记为 `[Direct=false]`，不会进入 `DirectExit` 组，但仍�
   缺失、空值或非法类型会中止生成，即使还有其他有效节点也不会输出缺节点的配置。
   有值但无法可靠转换的字段也会报错，
   此时请在客户端 inventory 中提供完整 Clash 节点，不要删除参数来绕过检查。
+- Ansible `host_vars` 标记为 `vps_profile: standard_vps` 的主机，从
+  `secrets/xray-inbounds.json` 转换 VLESS 时，若显式使用 TCP（含 raw 别名）、
+  TLS、`decryption: none` 且所选客户端的 `flow` 缺失或为空字符串，则推导
+  `udp: true` 并记录到 `--audit`，不添加 `packet-encoding`。依据是该部署方式在
+  Xray 26.11.9 上的隔离测试。生成器不探测线上版本或 UDP 出网能力。
+  缺少该标记、旧版 Xray 路径及客户端 inventory 均不应用这项推导。
 - Shadowrocket 原始节点 JSON 不属于这里的 Clash inventory；不能只套一层 `nodes`。
   转换 VLESS 时必须核对原导出的 `password` 认证值与节点记录 `uuid`，不能按同名字段猜测。
   转换前保留私密原件；结构和内核加载通过后仍需真实代理链请求验收。

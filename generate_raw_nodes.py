@@ -76,6 +76,7 @@ def load_env(path: Path) -> dict[str, str]:
 
 
 CLASH_HOST_VAR_MAP = {
+    "vps_profile": "VPS_PROFILE",
     "vps_clash_region": "VPS_CLASH_REGION",
     "vps_clash_order": "VPS_CLASH_ORDER",
     "vps_clash_allow_relay": "VPS_CLASH_ALLOW_RELAY",
@@ -685,7 +686,10 @@ def xray_nodes(host_dir: Path, env: dict[str, str], counters: dict[tuple[str, st
                     f"{file}: inbounds[{inbound_index}].port",
                 ),
                 "uuid": uuid,
-                **xray_options(inbound, client, field),
+                **xray_options(
+                    inbound, client, field,
+                    standard_vps=file == private_source and env.get("VPS_PROFILE") == "standard_vps",
+                ),
             }
             config['_conversion-audit']['derived'].append(
                 f'client credential: first accepted entry of {len(clients)}'
@@ -1068,6 +1072,8 @@ def collect_proxies(
 
     def clash_env(host_dir: Path) -> dict[str, str]:
         env = load_env(host_dir / "host.env")
+        # Only Ansible host_vars identifies the managed deployment profile.
+        env.pop("VPS_PROFILE", None)
         if ansible_host_vars_dir:
             env.update(
                 load_ansible_clash_vars(

@@ -125,7 +125,7 @@ dns:
     - 223.5.5.5
     - 119.29.29.29
   nameserver:                                # 国外兜底 处理所有未知的兜底域名，防止 DNS 污染 附带节点选择强制走代理出境
-    - 8.8.8.8#Proxy&disable-qtype-65=true
+    - 8.8.8.8#Final&disable-qtype-65=true
     #- 1.1.1.1#Proxy&disable-qtype-65=true
 
   # ── DNS 分流 ──
@@ -257,7 +257,7 @@ proxy-groups:
 
   # ── CN / Final ──
   - {name: CN,          type: select, proxies: [ 'DIRECT'                      , 'REJECT'                         ], icon: "https://raw.githubusercontent.com/yzzhaophys/clash-config-public/main/icons/flags/cn.png"}          # 默认国内直连
-  - {name: Final,       type: select, proxies: [ 'Route-[Final.Fallback]'      , 'REJECT'                         ], icon: "https://raw.githubusercontent.com/yzzhaophys/clash-config-public/main/icons/services/final.png"}       # 未匹配流量
+  - {name: Final,       type: select, proxies: [ 'Route-[Final]'               , 'REJECT'                         ], icon: "https://raw.githubusercontent.com/yzzhaophys/clash-config-public/main/icons/services/final.png"}       # 未匹配流量
 
   # ── Regions ──
   - { name : 'Route-[EastAsia]'            , type : 'select' , proxies : [ 'Line-[JP]'        , 'Line-[HK]'        , 'Line-[KR]'        , 'Line-[TW]'        ] , icon : 'https://raw.githubusercontent.com/yzzhaophys/clash-config-public/main/icons/routes/asia-pacific.png' }  #
@@ -272,7 +272,7 @@ proxy-groups:
   - { name : 'Route-[SG.HomeIP.Preferred]' , type : 'fallback' , url : 'https://www.gstatic.com/generate_204' , expected-status : 204 , interval : 30  , timeout : 3000 , lazy : true , max-failed-times : 2 , proxies : [ 'Line-[SG.HomeIP]' , 'Line-[SG]'        ] , icon : 'https://raw.githubusercontent.com/yzzhaophys/clash-config-public/main/icons/routes/home.png' }
   - { name : 'Route-[HK.HomeIP.Preferred]' , type : 'fallback' , url : 'https://www.gstatic.com/generate_204' , expected-status : 204 , interval : 30  , timeout : 3000 , lazy : true , max-failed-times : 2 , proxies : [ 'Line-[HK.HomeIP]' , 'Line-[HK]'        ] , icon : 'https://raw.githubusercontent.com/yzzhaophys/clash-config-public/main/icons/routes/home.png' }
   # ── Final ──
-  - { name : 'Route-[Final.Fallback]'      , type : 'fallback' , url : 'https://www.gstatic.com/generate_204' , expected-status : 204 , interval : 60  , timeout : 3000 , lazy : true , max-failed-times : 2 , proxies : [ 'Line-[HK]'        , 'Line-[MY]'        , 'Line-[JP]'        , 'Line-[IN]'        ] , icon : 'https://raw.githubusercontent.com/yzzhaophys/clash-config-public/main/icons/routes/fallback.png' }  #
+  - { name : 'Route-[Final]'               , type : 'fallback' , url : 'https://www.gstatic.com/generate_204' , expected-status : 204 , interval : 60  , timeout : 3000 , lazy : true , max-failed-times : 2 , proxies : [ 'Line-[HK]'        , 'Line-[MY]'        , 'Line-[JP]'        , 'Line-[IN]'        ] , icon : 'https://raw.githubusercontent.com/yzzhaophys/clash-config-public/main/icons/routes/fallback.png' }  #
 
   ###  直连出口+代理链出口
   - { name : 'Line-[US.HomeIP]'            , type : 'fallback' , url : 'https://www.gstatic.com/generate_204' , expected-status : 204 , interval : 30  , timeout : 3000 , lazy : true , max-failed-times : 2 , proxies : [ 'Chain-[US.HomeIP]' , 'DirectExit-[US.HomeIP]' ] , hidden : false , icon : 'https://raw.githubusercontent.com/yzzhaophys/clash-config-public/main/icons/flags/us.png' }
@@ -348,8 +348,8 @@ proxy-groups:
 
 # ===== 锚点 Providers =====
 rule-anchor:
-  domain:       &domain       {type: http, behavior: domain,    format: mrs,  interval: 86400, proxy: Proxy}   # 域名，mrs 格式
-  ip:           &ip           {type: http, behavior: ipcidr,    format: mrs,  interval: 86400, proxy: Proxy}   # IP，mrs 格式
+  domain:       &domain       {type: http, behavior: domain,    format: mrs,  interval: 86400, proxy: Final}   # 域名，mrs 格式
+  ip:           &ip           {type: http, behavior: ipcidr,    format: mrs,  interval: 86400, proxy: Final}   # IP，mrs 格式
 
 # ===== 远程规则集 Remote Rule =====
 rule-providers:
@@ -819,7 +819,7 @@ rules:
   - RULE-SET,R-reject-ip,REJECT-DROP,no-resolve     # 自定拦截 IP
   - RULE-SET,R-ads,REJECT-DROP                      # 秋风广告规则（AWAvenue）
   - RULE-SET,R-ads-misc,REJECT-DROP                 # 广告杂项
-  - RULE-SET,R-httpdns-cn,REJECT-DROP               # 国内 HTTPDNS
+  - RULE-SET,R-httpdns-cn,REJECT                    # 国内 HTTPDNS
   - RULE-SET,R-win-spy,REJECT-DROP                  # Windows 隐私追踪
 
   # ══════════════════════════════════════════

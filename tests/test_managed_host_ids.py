@@ -56,3 +56,70 @@ class ManagedHostIDsTests(unittest.TestCase):
                 path.mkdir()
                 (path / "host.env").write_text("VPS_CLASH_ORDER=invalid\n")
             self.assertEqual(generator.collect_proxies(root), [])
+
+    def test_udp_derivation_requires_managed_private_source(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            host = root / "hosts" / "test"
+            source = host / "secrets" / "xray-inbounds.json"
+            source.parent.mkdir(parents=True)
+            (host / "host.env").write_text(
+                "VPS_HOST=test.invalid\nVPS_CLASH_REGION=jp\nVPS_PROFILE=standard_vps\n"
+            )
+            source.write_text(json.dumps({"inbounds": [{
+                "protocol": "vless", "port": 443,
+                "settings": {"clients": [{"id": "fixture"}], "decryption": "none"},
+                "streamSettings": {"network": "tcp", "security": "tls",
+                                   "tlsSettings": {"alpn": ["http/1.1"]}},
+            }]}))
+
+            def collect():
+                node, = generator.collect_proxies(host.parent, root)
+                return node
+
+            self.assertNotIn("udp", collect())
+            profile = root / "test.yml"
+            profile.write_text("vps_profile: standard_vps\n")
+            node = collect()
+            self.assertIs(node["udp"], True)
+            self.assertNotIn("packet-encoding", node)
+            self.assertEqual(node["alpn"], ["http/1.1"])
+            self.assertTrue(any("udp: true" in s for s in node["_conversion-audit"]["derived"]))
+            inventory = host / "secrets/client/clash-nodes.yaml"
+            inventory.parent.mkdir()
+            for options in ({}, {"udp": False, "packet-encoding": "xudp"}):
+                inventory.write_text(json.dumps({"proxies": [{
+                    "type": "vless", "server": "test.invalid", "port": 443,
+                    "uuid": "fixture", "network": "tcp", "tls": True, **options,
+                }]}))
+                result = collect()
+                self.assertEqual({k: result[k] for k in ("udp", "packet-encoding") if k in result},
+                                 options)
+            inventory.unlink()
+            legacy = host / "config/xray/test.json"
+            legacy.parent.mkdir(parents=True)
+            source.rename(legacy)
+            self.assertNotIn("udp", collect())
+
+    def test_udp_requires_explicit_tcp_tls_and_no_flow(self):
+        def convert(stream, client, settings):
+            return generator.xray_options(
+                {"protocol": "vless", "settings": settings, "streamSettings": stream},
+                client, "fixture", standard_vps=True,
+            )
+
+        tls = {"network": "tcp", "security": "tls"}
+        plain = {"decryption": "none"}
+        for stream, client, settings in (
+            ({"security": "tls"}, {}, plain), ({"network": "tcp"}, {}, plain),
+            ({**tls, "network": "ws"}, {}, plain), (tls, {"flow": "xtls-rprx-vision"}, plain),
+            (tls, {}, {}), (tls, {}, {"decryption": None}),
+        ):
+            with self.subTest(stream=stream, client=client, settings=settings):
+                self.assertNotIn("udp", convert(stream, client, settings))
+        result = convert(tls, {"flow": ""}, plain)
+        self.assertIs(result["udp"], True)
+        self.assertEqual(result["flow"], "")
+        for invalid in (None, False, [], 0):
+            with self.assertRaises(ValueError):
+                convert(tls, {"flow": invalid}, plain)
