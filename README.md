@@ -361,7 +361,7 @@ SOCKS5 使用 `proxy.type: socks5`，必须配置 `username` 和 `password`，�
 
 `home.yaml` 从 [yzzhaophys/mihomo-rules](https://github.com/yzzhaophys/mihomo-rules) 的
 `meta/geo/` 读取 209 个 MRS 规则集，另外 71 个继续直接引用
-[MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat)。秋风广告规则（AWAvenue）使用自建仓库的 `awavenue.mrs`，命中 `R-ads` 时执行 `REJECT`。
+[MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat)。秋风广告规则（AWAvenue）使用自建仓库的 `awavenue.mrs`，命中 `R-ads` 时执行 `REJECT-DROP`。
 国内 HTTPDNS 请求命中 `R-httpdns-cn` 时执行 `REJECT`。
 
 规则仓库的 [build 工作流](https://github.com/yzzhaophys/mihomo-rules/actions/workflows/build.yml)

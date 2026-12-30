@@ -815,10 +815,10 @@ rules:
   - RULE-SET,R-icloudprivaterelay,REJECT-DROP       # iCloud 专用代理
   - RULE-SET,R-pcdn,REJECT                          # PCDN、P2P（快速拒绝，促使应用回退到普通 CDN）
   - RULE-SET,R-pcdn-ip,REJECT,no-resolve            # PCDN、P2P 服务器 IP（打洞服务器按 IP 直连时也拦住）
-  - RULE-SET,R-reject,REJECT                        # 自定拦截域名
-  - RULE-SET,R-reject-ip,REJECT,no-resolve          # 自定拦截 IP
-  - RULE-SET,R-ads,REJECT                           # 秋风广告规则（AWAvenue）
-  - RULE-SET,R-ads-misc,REJECT                      # 广告杂项
+  - RULE-SET,R-reject,REJECT-DROP                   # 自定拦截域名
+  - RULE-SET,R-reject-ip,REJECT-DROP,no-resolve     # 自定拦截 IP
+  - RULE-SET,R-ads,REJECT-DROP                      # 秋风广告规则（AWAvenue）
+  - RULE-SET,R-ads-misc,REJECT-DROP                 # 广告杂项
   - RULE-SET,R-httpdns-cn,REJECT                    # 国内 HTTPDNS
   - RULE-SET,R-win-spy,REJECT-DROP                  # Windows 隐私追踪
 

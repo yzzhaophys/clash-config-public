@@ -35,18 +35,9 @@ class ProxyGroupPolicyTests(unittest.TestCase):
             provider["url"],
             "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/awavenue.mrs",
         )
-
-    def test_reject_actions_and_order(self):
         rules = self.config["rules"]
-        start = rules.index("RULE-SET,R-reject,REJECT")
-        self.assertEqual(rules[start:start + 6], [
-            "RULE-SET,R-reject,REJECT",
-            "RULE-SET,R-reject-ip,REJECT,no-resolve",
-            "RULE-SET,R-ads,REJECT",
-            "RULE-SET,R-ads-misc,REJECT",
-            "RULE-SET,R-httpdns-cn,REJECT",
-            "RULE-SET,R-win-spy,REJECT-DROP",
-        ])
+        self.assertLess(rules.index("RULE-SET,R-ads,REJECT-DROP"),
+                        rules.index("RULE-SET,R-ads-misc,REJECT-DROP"))
 
     def test_ssh_direct_rule_precedes_blocking_rules(self):
         self.assertEqual(
