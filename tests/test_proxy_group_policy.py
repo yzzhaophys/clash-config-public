@@ -46,11 +46,17 @@ class ProxyGroupPolicyTests(unittest.TestCase):
         )
 
     def test_domestic_ipv6_precedes_ipv6_reject_and_service_rules(self):
+        provider = self.config["rule-providers"]["R-cn-ipv6"]
+        self.assertEqual(provider["behavior"], "ipcidr")
+        self.assertEqual(
+            provider["url"],
+            "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/cn-ipv6.mrs",
+        )
         rules = self.config["rules"]
         start = rules.index("RULE-SET,R-connectivity,DIRECT") + 1
         self.assertLess(rules.index("RULE-SET,R-httpdns-cn,REJECT"), start)
         self.assertEqual(rules[start:start + 2], [
-            "AND,((IP-CIDR6,::/0,no-resolve),(RULE-SET,geoip-cn,no-resolve)),DIRECT",
+            "RULE-SET,R-cn-ipv6,DIRECT,no-resolve",
             "RULE-SET,R-ipv6-all,REJECT,no-resolve",
         ])
         self.assertLess(start + 1, rules.index("RULE-SET,R-schwab,Crypto"))

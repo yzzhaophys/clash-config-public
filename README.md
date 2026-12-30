@@ -353,14 +353,15 @@ SOCKS5 使用 `proxy.type: socks5`，必须配置 `username` 和 `password`，�
 
 ### IPv6 分流
 
-在拦截、内网和连通性检测规则之后，`home.yaml` 对所有应用发往 `geoip-cn` 所含 IPv6 地址的连接
-优先直连，拒绝其余 IPv6 目标。IPv4 继续按后续规则分流。两条规则均使用 `no-resolve`，
+在拦截、内网和连通性检测规则之后，`home.yaml` 对所有应用发往 `R-cn-ipv6` 所含地址的连接
+优先直连，拒绝其余 IPv6 目标。该规则集由 `mihomo-rules` 从同次构建的 `geoip-cn` 提取 IPv6 网段。
+IPv4 继续按后续规则分流。两条规则均使用 `no-resolve`，
 不会为匹配目标 IP 额外发起 DNS 查询。`dns.ipv6` 保持关闭。
 
 ### 远程规则集
 
 `home.yaml` 从 [yzzhaophys/mihomo-rules](https://github.com/yzzhaophys/mihomo-rules) 的
-`meta/geo/` 读取 209 个 MRS 规则集，另外 71 个继续直接引用
+`meta/geo/` 读取 210 个 MRS 规则集，另外 71 个继续直接引用
 [MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat)。秋风广告规则（AWAvenue）使用自建仓库的 `awavenue.mrs`，命中 `R-ads` 时执行 `REJECT-DROP`。
 国内 HTTPDNS 请求命中 `R-httpdns-cn` 时执行 `REJECT`。
 

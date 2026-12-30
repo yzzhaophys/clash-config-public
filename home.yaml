@@ -377,6 +377,7 @@ rule-providers:
   R-private-ip:           {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/private.mrs"}                    # 内网 IP
   R-private:              {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/private.mrs"}                  # 内网域名
   R-connectivity:         {<<: *domain,       url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geosite/connectivity-check.mrs"}       # 连通性检测
+  R-cn-ipv6:              {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/cn-ipv6.mrs"}                    # 国内 IPv6
   R-ipv6-all:             {<<: *ip,           url: "https://raw.githubusercontent.com/yzzhaophys/mihomo-rules/meta/geo/geoip/ipv6-all.mrs"}                   # 全部 IPv6
 
   # ══════════════════════════════════════════
@@ -830,7 +831,7 @@ rules:
   - RULE-SET,R-connectivity,DIRECT                  # 连通性检测
 
   # 国内 IPv6 直连
-  - AND,((IP-CIDR6,::/0,no-resolve),(RULE-SET,geoip-cn,no-resolve)),DIRECT
+  - RULE-SET,R-cn-ipv6,DIRECT,no-resolve
 
   # 其他 IPv6 拦截
   - RULE-SET,R-ipv6-all,REJECT,no-resolve
